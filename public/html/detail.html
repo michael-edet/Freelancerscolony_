@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Details | Freelancer's Colony</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/content-creation.css">
+</head>
+<body>
+    <!-- Fixed Header -->
+    <header class="fixed-header">
+        <div class="container">
+            <div class="logo">
+                <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
+            </div>
+
+            <nav class="navbar">
+                <ul class="nav-links">
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="digital-product-store.html">Store</a></li>
+                    <li><a href="education-hubb.html">Education Hub</a></li>
+                    <li><a href="content-creationn.html">Content Creation</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="community.html">Community</a></li>
+                    <li><a href="../index.html#about">About</a></li>
+                    <li><a href="detail.html?type=cart" class="cart-link" title="Cart"><i class="fas fa-shopping-cart"></i> <span class="cart-count">0</span></a></li>
+                </ul>
+
+                <div class="menu-icon" id="menuIcon">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="resources.html">Resources</a></li>
+                <li><a href="digital-product-store.html">Store</a></li>
+                <li><a href="education-hubb.html">Education Hub</a></li>
+                <li><a href="content-creationn.html">Content Creation</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a href="community.html">Community</a></li>
+                <li><a href="../index.html#about">About</a></li>
+                <li><a href="detail.html?type=cart"><i class="fas fa-shopping-cart"></i> Cart (<span class="cart-count">0</span>)</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Unified Detail Content -->
+    <main class="post-detail-page">
+        <section class="post-header">
+            <div class="container">
+                <div class="breadcrumbs" id="detailBreadcrumbs">
+                    <a href="../index.html">Home</a> <i class="fas fa-chevron-right"></i> <span>Details</span>
+                </div>
+
+                <div class="post-meta" id="detailMeta"></div>
+                <h1 class="post-title" id="detailTitle">Loading Details...</h1>
+                <p class="lead" id="detailLead" style="color: var(--dark-gray); max-width: 800px; margin-bottom: 20px;"></p>
+
+                <div class="post-author">
+                    <img src="../image/20250705_210026.png" alt="Michael Edet">
+                    <div>
+                        <h4>Michael Edet</h4>
+                        <span>Founder &amp; Lead Instructor, Freelancer's Colony</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="featured-image" id="detailFeaturedWrap">
+            <div class="container">
+                <img id="detailImage" src="https://via.placeholder.com/800x420" alt="Featured Item">
+                <p class="image-caption" id="detailCaption"></p>
+            </div>
+        </section>
+
+        <section class="post-content">
+            <div class="container">
+                <article>
+                    <div id="detailBody"></div>
+
+                    <div class="post-footer">
+                        <div class="tags" id="detailTags"></div>
+                        <div class="sharing">
+                            <span>Need Help?</span>
+                            <a href="contact.html" class="btn btn-small">Contact Support</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Author Bio -->
+        <section class="author-bio">
+            <div class="container">
+                <div class="author-card">
+                    <img src="../image/20250705_210026.png" alt="Michael Edet">
+                    <div class="author-info">
+                        <h3 id="authorBioName">Michael Edet</h3>
+                        <p id="authorBioText"></p>
+                        <div class="author-social">
+                            <a href="community.html"><i class="fab fa-twitter"></i></a>
+                            <a href="community.html"><i class="fab fa-linkedin-in"></i></a>
+                            <a href="community.html"><i class="fab fa-youtube"></i></a>
+                            <a href="contact.html"><i class="fas fa-envelope"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Related Items -->
+        <section class="related-posts">
+            <div class="container">
+                <h2 class="section-title">Related <span class="orange-text">Items</span></h2>
+                <div class="posts-grid" id="relatedGrid"></div>
+            </div>
+        </section>
+
+        <!-- Comments / Discussion -->
+        <section class="comments-section">
+            <div class="container">
+                <h2 class="section-title">Community <span class="orange-text">Discussion</span></h2>
+                <form class="comment-form" id="detailCommentForm">
+                    <h3>Leave a Comment or Question</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="commentName">Your Name</label>
+                            <input type="text" id="commentName" placeholder="Enter your name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="commentEmail">Email Address</label>
+                            <input type="email" id="commentEmail" placeholder="Enter your email" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="commentText">Comment</label>
+                        <textarea id="commentText" placeholder="Share your thoughts or ask a question..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn">Post Comment</button>
+                </form>
+
+                <div class="comments-list" id="detailCommentsList">
+                    <div class="comment">
+                        <div class="comment-author">
+                            <img src="https://via.placeholder.com/50" alt="Sarah J.">
+                            <div>
+                                <h4>Sarah J.</h4>
+                                <span class="comment-date">June 2023</span>
+                            </div>
+                        </div>
+                        <div class="comment-content">
+                            <p>Super practical breakdown—this saved me hours when setting up my freelance workflow!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Freelancer's Colony</h3>
+                    <p>A comprehensive platform for freelancers offering resources, education, and community support.</p>
+                    <div class="footer-social">
+                        <a href="community.html"><i class="fab fa-facebook-f"></i></a>
+                        <a href="community.html"><i class="fab fa-twitter"></i></a>
+                        <a href="community.html"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="community.html"><i class="fab fa-instagram"></i></a>
+                        <a href="community.html"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="resources.html">Resources</a></li>
+                        <li><a href="digital-product-store.html">Store</a></li>
+                        <li><a href="education-hubb.html">Education Hub</a></li>
+                        <li><a href="content-creationn.html">Content Creation</a></li>
+                        <li><a href="news.html">News &amp; Updates</a></li>
+                        <li><a href="community.html">Community</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Support</h3>
+                    <ul>
+                        <li><a href="faqs.html">FAQs</a></li>
+                        <li><a href="help-center.html">Help Center</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                        <li><a href="terms-of-service.html">Terms of Service</a></li>
+                        <li><a href="refund-policy.html">Refund Policy</a></li>
+                        <li><a href="licensing.html">Licensing</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Contact Info</h3>
+                    <ul class="contact-info">
+                        <li><a href="mailto:hello@freelancerscolony.com"><i class="fas fa-envelope orange-text"></i> hello@freelancerscolony.com</a></li>
+                        <li><a href="tel:+2349026394593"><i class="fas fa-phone orange-text"></i> +234 902 639 4593</a></li>
+                        <li><i class="fas fa-map-marker-alt orange-text"></i> Uyo &amp; Lagos, Nigeria</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Freelancer's Colony. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/script.js"></script>
+    <script src="../js/detail.js"></script>
+</body>
+</html>

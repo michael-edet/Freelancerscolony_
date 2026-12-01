@@ -1,0 +1,6 @@
+{
+  "name": "Freelancer's Colony",
+  "description": "Freelancers Colony: Empowering independents with a curated platform of resources, expert education, and a collaborative community for success.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

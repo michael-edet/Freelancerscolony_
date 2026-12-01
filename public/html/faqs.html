@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQs | Freelancer's Colony</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/content-creation.css">
+    <style>
+        .faq-item {
+            background-color: var(--white-color);
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        }
+        .faq-question {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 20px 24px;
+            text-align: left;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .faq-question:hover {
+            color: var(--secondary-color);
+        }
+        .faq-answer {
+            display: none;
+            padding: 0 24px 20px;
+            color: var(--dark-gray);
+            line-height: 1.7;
+            border-top: 1px solid #f2f2f2;
+        }
+        .faq-item.open .faq-answer {
+            display: block;
+            padding-top: 15px;
+        }
+        .faq-item.open .faq-question i {
+            transform: rotate(180deg);
+            color: var(--secondary-color);
+        }
+        .faq-question i {
+            transition: transform 0.25s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Fixed Header -->
+    <header class="fixed-header">
+        <div class="container">
+            <div class="logo">
+                <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
+            </div>
+            <nav class="navbar">
+                <ul class="nav-links">
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="digital-product-store.html">Store</a></li>
+                    <li><a href="education-hubb.html">Education Hub</a></li>
+                    <li><a href="content-creationn.html">Content Creation</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="community.html">Community</a></li>
+                    <li><a href="../index.html#about">About</a></li>
+                </ul>
+                <div class="menu-icon" id="menuIcon">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </nav>
+        </div>
+        <div class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="resources.html">Resources</a></li>
+                <li><a href="digital-product-store.html">Store</a></li>
+                <li><a href="education-hubb.html">Education Hub</a></li>
+                <li><a href="content-creationn.html">Content Creation</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a href="community.html">Community</a></li>
+                <li><a href="../index.html#about">About</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="resources-page">
+        <section class="resources-hero">
+            <div class="container">
+                <div class="hero-content">
+                    <h1>Frequently Asked <span class="orange-text">Questions</span></h1>
+                    <p>Quick answers on resources, digital products, courses, workshops, community access, and billing.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="resource-categories">
+            <div class="container">
+                <div class="category-tabs">
+                    <button class="category-tab active" data-faq-cat="all">All Questions</button>
+                    <button class="category-tab" data-faq-cat="general">Platform &amp; Community</button>
+                    <button class="category-tab" data-faq-cat="store">Digital Store</button>
+                    <button class="category-tab" data-faq-cat="education">Courses &amp; Workshops</button>
+                    <button class="category-tab" data-faq-cat="services">Extra Services</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="post-content">
+            <div class="container">
+                <article>
+                    <div id="faqList">
+                        <div class="faq-item open" data-faq-cat="general">
+                            <button class="faq-question" type="button">
+                                <span>What is Freelancer's Colony?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Freelancer's Colony is a comprehensive platform created by Michael Edet to equip independent professionals with practical resources, structured courses, tutorials, workshops, digital toolkits, and an active global peer community.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="general">
+                            <button class="faq-question" type="button">
+                                <span>How do I join the community channels?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Visit our <a href="community.html" class="orange-text">Community page</a> to pick your preferred channels across WhatsApp, Telegram, Discord, Slack, LinkedIn, and YouTube. Core community access is completely free.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="store">
+                            <button class="faq-question" type="button">
+                                <span>How are Digital Store products and templates delivered?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                All templates, playbooks, and toolkits in the <a href="digital-product-store.html" class="orange-text">Digital Store</a> are delivered electronically as instant downloads (PDF, DOCX, XLSX, Figma, or Notion links) right after order completion.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="store">
+                            <button class="faq-question" type="button">
+                                <span>Can I use purchased templates for client work?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Yes! Your purchase includes a Standard Solo Commercial License allowing you to customize contracts, invoices, portfolios, and workflows for unlimited personal and direct client engagements. Read full terms on our <a href="licensing.html" class="orange-text">Licensing page</a>.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="store">
+                            <button class="faq-question" type="button">
+                                <span>What is your refund policy on digital products and courses?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Because digital products are delivered immediately, refunds are handled under specific eligibility guidelines (such as duplicate purchases, corrupted files, or unaccessed courses within 7 days). Review our full <a href="refund-policy.html" class="orange-text">Refund Policy</a>.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="education">
+                            <button class="faq-question" type="button">
+                                <span>Do Education Hub courses include certificates?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Yes. Every flagship course inside the <a href="education-hubb.html" class="orange-text">Education Hub</a> includes completion recognition along with portfolio-ready projects you can showcase to clients.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="education">
+                            <button class="faq-question" type="button">
+                                <span>What happens if I miss a live workshop I registered for?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Registered attendees receive access to the session replay, slide deck, and downloadable worksheets after the live event concludes.
+                            </div>
+                        </div>
+
+                        <div class="faq-item" data-faq-cat="services">
+                            <button class="faq-question" type="button">
+                                <span>How do Extra Services like Music Promotion and Artist Growth work?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                Choose your desired service from the <a href="../index.html#extra-services" class="orange-text">Extra Services</a> section or reach out via <a href="contact.html" class="orange-text">Contact Us</a> with your release links and goals. Our team replies with a custom timeline and campaign scope.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cta-box">
+                        <h3>Still Have a Question?</h3>
+                        <p>Browse troubleshooting guides in the Help Center or message our team directly.</p>
+                        <div class="cta-buttons">
+                            <a href="help-center.html" class="btn">Visit Help Center</a>
+                            <a href="contact.html" class="btn btn-outline" style="color: var(--primary-color); border-color: var(--primary-color);">Contact Us</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Freelancer's Colony</h3>
+                    <p>A comprehensive platform for freelancers offering resources, education, and community support.</p>
+                    <div class="footer-social">
+                        <a href="community.html"><i class="fab fa-facebook-f"></i></a>
+                        <a href="community.html"><i class="fab fa-twitter"></i></a>
+                        <a href="community.html"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="community.html"><i class="fab fa-instagram"></i></a>
+                        <a href="community.html"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="resources.html">Resources</a></li>
+                        <li><a href="digital-product-store.html">Store</a></li>
+                        <li><a href="education-hubb.html">Education Hub</a></li>
+                        <li><a href="content-creationn.html">Content Creation</a></li>
+                        <li><a href="news.html">News &amp; Updates</a></li>
+                        <li><a href="community.html">Community</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Support</h3>
+                    <ul>
+                        <li><a href="faqs.html">FAQs</a></li>
+                        <li><a href="help-center.html">Help Center</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                        <li><a href="terms-of-service.html">Terms of Service</a></li>
+                        <li><a href="refund-policy.html">Refund Policy</a></li>
+                        <li><a href="licensing.html">Licensing</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Contact Info</h3>
+                    <ul class="contact-info">
+                        <li><a href="mailto:hello@freelancerscolony.com"><i class="fas fa-envelope orange-text"></i> hello@freelancerscolony.com</a></li>
+                        <li><a href="tel:+2349026394593"><i class="fas fa-phone orange-text"></i> +234 902 639 4593</a></li>
+                        <li><i class="fas fa-map-marker-alt orange-text"></i> Uyo &amp; Lagos, Nigeria</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Freelancer's Colony. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.faq-question').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    this.closest('.faq-item').classList.toggle('open');
+                });
+            });
+
+            var tabs = document.querySelectorAll('[data-faq-cat]');
+            var items = document.querySelectorAll('.faq-item');
+            tabs.forEach(function (tab) {
+                if (tab.classList.contains('category-tab')) {
+                    tab.addEventListener('click', function () {
+                        tabs.forEach(function (t) {
+                            if (t.classList.contains('category-tab')) t.classList.remove('active');
+                        });
+                        this.classList.add('active');
+                        var cat = this.getAttribute('data-faq-cat');
+                        items.forEach(function (item) {
+                            item.style.display = (cat === 'all' || item.getAttribute('data-faq-cat') === cat) ? 'block' : 'none';
+                        });
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
