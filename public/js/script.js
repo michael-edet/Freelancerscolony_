@@ -1,31 +1,93 @@
 document.addEventListener('DOMContentLoaded', function() {
-  // Mobile Menu Toggle
-  const menuIcon = document.getElementById('menuIcon');
-  const mobileMenu = document.getElementById('mobileMenu');
+  // Mobile Menu Display Toggle (#mobileMenu and .mobile-menu)
+  const menuIcon = document.getElementById('menuIcon') || document.querySelector('.menu-icon');
+  const mobileMenus = Array.from(document.querySelectorAll('#mobileMenu, .mobile-menu'));
+  const mobileMenu = document.getElementById('mobileMenu') || mobileMenus[0] || null;
+  const MOBILE_BREAKPOINT = 1024;
 
-  if (menuIcon && mobileMenu) {
-    menuIcon.addEventListener('click', function() {
-      mobileMenu.classList.toggle('active');
+  function setMobileMenuDisplay(isOpen) {
+    mobileMenus.forEach(menu => {
+      menu.classList.toggle('active', isOpen);
+      menu.style.display = isOpen ? 'block' : 'none';
+      menu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
     });
 
-    const mobileLinks = mobileMenu.querySelectorAll('a');
-    mobileLinks.forEach(link => {
-      link.addEventListener('click', function() {
-        mobileMenu.classList.remove('active');
+    if (menuIcon) {
+      menuIcon.classList.toggle('active', isOpen);
+      menuIcon.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      menuIcon.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      const iconEl = menuIcon.querySelector('i');
+      if (iconEl) {
+        iconEl.classList.toggle('fa-bars', !isOpen);
+        iconEl.classList.toggle('fa-times', isOpen);
+      }
+    }
+  }
+
+  if (menuIcon && mobileMenu && !menuIcon.dataset.mobileMenuBound) {
+    menuIcon.dataset.mobileMenuBound = 'true';
+    menuIcon.setAttribute('role', 'button');
+    menuIcon.setAttribute('tabindex', '0');
+    setMobileMenuDisplay(false);
+
+    const toggleMobileMenu = function(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const isOpen = mobileMenu.classList.contains('active') || mobileMenu.style.display === 'block';
+      setMobileMenuDisplay(!isOpen);
+    };
+
+    menuIcon.addEventListener('click', toggleMobileMenu);
+    menuIcon.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        toggleMobileMenu(e);
+      }
+    });
+
+    mobileMenus.forEach(menu => {
+      menu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', function() {
+          setMobileMenuDisplay(false);
+        });
       });
+    });
+
+    document.addEventListener('click', function(e) {
+      if (mobileMenu.classList.contains('active') || mobileMenu.style.display === 'block') {
+        const clickedInsideMenu = mobileMenus.some(menu => menu.contains(e.target));
+        if (!clickedInsideMenu && !menuIcon.contains(e.target)) {
+          setMobileMenuDisplay(false);
+        }
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && (mobileMenu.classList.contains('active') || mobileMenu.style.display === 'block')) {
+        setMobileMenuDisplay(false);
+      }
+    });
+
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > MOBILE_BREAKPOINT) {
+        setMobileMenuDisplay(false);
+      }
     });
   }
 
   // Header scroll effect
   const header = document.querySelector('.fixed-header');
   if (header) {
-    window.addEventListener('scroll', function() {
+    const updateHeaderScroll = function() {
       if (window.scrollY > 50) {
         header.classList.add('scrolled');
       } else {
         header.classList.remove('scrolled');
       }
-    });
+    };
+    updateHeaderScroll();
+    window.addEventListener('scroll', updateHeaderScroll, { passive: true });
   }
 
   // Education Hub Tabs (used on index.html)
