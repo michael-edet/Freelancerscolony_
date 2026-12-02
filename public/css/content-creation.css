@@ -741,6 +741,10 @@
 }
 
 .author-social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
     margin-top: 20px;
 }
 
@@ -752,7 +756,7 @@
     border-radius: 50%;
     align-items: center;
     justify-content: center;
-    margin-right: 10px;
+    margin-right: 0;
     transition: var(--transition);
 }
 
@@ -1033,6 +1037,10 @@
 }
 
 @media (max-width: 768px) {
+    .author-social {
+        justify-content: center;
+    }
+
     .post-header {
         padding: 40px 0 20px;
     }

@@ -30,7 +30,7 @@
                     <li><a href="content-creationn.html">Content Creation</a></li>
                     <li><a class='active' href='news.html'>News/Updates</a></li>
                     <li><a href='community.html'>Community</a></li>
-                    <li><a href="../index.html#about">About</a></li>
+                    <li><a href="about.html">About</a></li>
                 </ul>
                 
                 <div class="menu-icon" id="menuIcon">
@@ -49,7 +49,7 @@
                 <li><a href="content-creationn.html">Content Creation</a></li>
                 <li><a class='active' href='news.html'>News/Updates</a></li>
                 <li><a href='community.html'>Community</a></li>
-                <li><a href="../index.html#about">About</a></li>
+                <li><a href="about.html">About</a></li>
             </ul>
         </div>
     </header>
@@ -61,6 +61,10 @@
             <div class="container">
                 <h1>Latest <span class="orange-text">News & Updates</span></h1>
                 <p>Stay informed with the latest announcements, platform updates, and industry news from Freelancer's Colony.</p>
+                <div class="search-box">
+                    <input type="text" id="newsSearchInput" placeholder="Search news & updates..." aria-label="Search news and updates">
+                    <button type="button" id="newsSearchBtn" class="btn" aria-label="Search news"><i class="fas fa-search"></i></button>
+                </div>
             </div>
         </section>
 
@@ -284,27 +288,42 @@
         document.addEventListener('DOMContentLoaded', function() {
             const categoryTabs = document.querySelectorAll('.category-tab');
             const newsCards = document.querySelectorAll('.news-card');
-            
+            const newsSearchInput = document.getElementById('newsSearchInput');
+            const newsSearchBtn = document.getElementById('newsSearchBtn');
+
+            function filterNews() {
+                const activeTab = document.querySelector('.category-tab.active');
+                const category = activeTab ? activeTab.getAttribute('data-category') : 'all';
+                const query = (newsSearchInput ? newsSearchInput.value : '').trim().toLowerCase();
+
+                newsCards.forEach(card => {
+                    const matchesCat = category === 'all' || card.getAttribute('data-category') === category;
+                    const matchesQuery = !query || card.textContent.toLowerCase().includes(query);
+                    card.style.display = matchesCat && matchesQuery ? 'block' : 'none';
+                });
+            }
+
             categoryTabs.forEach(tab => {
                 tab.addEventListener('click', function() {
-                    // Remove active class from all tabs
                     categoryTabs.forEach(t => t.classList.remove('active'));
-                    
-                    // Add active class to clicked tab
                     this.classList.add('active');
-                    
-                    const category = this.getAttribute('data-category');
-                    
-                    // Filter news cards
-                    newsCards.forEach(card => {
-                        if (category === 'all' || card.getAttribute('data-category') === category) {
-                            card.style.display = 'block';
-                        } else {
-                            card.style.display = 'none';
-                        }
-                    });
+                    filterNews();
                 });
             });
+
+            if (newsSearchInput) {
+                newsSearchInput.addEventListener('input', filterNews);
+            }
+            if (newsSearchBtn) {
+                newsSearchBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    filterNews();
+                    const gridSection = document.querySelector('.news-grid-section');
+                    if (gridSection) {
+                        window.scrollTo({ top: Math.max(0, gridSection.offsetTop - 85), behavior: 'smooth' });
+                    }
+                });
+            }
             
             const sortSelect = document.getElementById('sort-news');
             const newsGrid = document.querySelector('.news-grid');
