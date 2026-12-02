@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile &amp; Tools Dashboard | Freelancer's Colony</title>
+    <meta name="description" content="Manage your Freelancer's Colony member profile, saved shopping cart, AI chat history, and interactive freelancer dashboard tools.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="../js/fc-firebase.js"></script>
+</head>
+<body>
+    <!-- Fixed Header -->
+    <header class="fixed-header">
+        <div class="container">
+            <div class="logo">
+                <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
+            </div>
+            <nav class="navbar">
+                <ul class="nav-links">
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="digital-product-store.html">Store</a></li>
+                    <li><a href="education-hubb.html">Education Hub</a></li>
+                    <li><a href="content-creationn.html">Content Creation</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="community.html">Community</a></li>
+                    <li><a href="about.html">About</a></li>
+                </ul>
+                <div class="menu-icon" id="menuIcon">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </nav>
+        </div>
+        <div class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="resources.html">Resources</a></li>
+                <li><a href="digital-product-store.html">Store</a></li>
+                <li><a href="education-hubb.html">Education Hub</a></li>
+                <li><a href="content-creationn.html">Content Creation</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a href="community.html">Community</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="profile-page">
+        <section class="profile-hero-banner">
+            <div class="container">
+                <div class="profile-header-card" id="profileHeaderCard">
+                    <div class="profile-identity">
+                        <div class="profile-avatar-lg" id="profileAvatarLg">FC</div>
+                        <div class="profile-identity-text">
+                            <div class="profile-badges-row">
+                                <span class="profile-role-badge" id="profileRoleBadge">Guest Workspace</span>
+                                <span class="profile-verify-badge" id="profileVerifyBadge" hidden></span>
+                            </div>
+                            <h1 id="profileHeroName">Freelancer Member Workspace</h1>
+                            <p id="profileHeroHeadline">Sign in to sync your profile, cart, and AI chat history across devices — or use the tools below right now.</p>
+                        </div>
+                    </div>
+                    <div class="profile-header-actions" id="profileHeaderActions">
+                        <a href="auth.html?mode=login" class="btn btn-outline" id="profileLoginBtn">Login</a>
+                        <a href="auth.html?mode=signup" class="btn" id="profileSignupBtn">Create Account</a>
+                        <button type="button" class="btn btn-outline" id="profileThemeQuickBtn" aria-label="Toggle dark or light theme">
+                            <i class="fas fa-adjust" aria-hidden="true"></i> Toggle Theme
+                        </button>
+                        <button type="button" class="btn btn-outline" id="profileSignOutBtn" hidden>
+                            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sign Out
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Verification Prompt (visible only if signed in & email unverified) -->
+                <div class="profile-verify-banner" id="profileVerifyBanner" hidden>
+                    <div>
+                        <strong>Verify your email to enable Firestore cloud sync.</strong>
+                        <span>Your cart and chats remain saved locally on this browser until verified.</span>
+                    </div>
+                    <div class="profile-verify-actions">
+                        <button type="button" class="btn btn-small" id="resendVerifyBtn">Resend Verification Email</button>
+                        <button type="button" class="btn btn-small btn-outline" id="refreshVerifyBtn">I Verified — Refresh</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary KPI Cards -->
+        <section class="profile-stats-section">
+            <div class="container">
+                <div class="dashboard-kpi-grid">
+                    <div class="dashboard-kpi-card">
+                        <div class="kpi-icon"><i class="fas fa-shopping-cart" aria-hidden="true"></i></div>
+                        <div>
+                            <span class="kpi-label">Saved Cart Items</span>
+                            <h3 id="kpiCartValue">0 items ($0.00)</h3>
+                        </div>
+                    </div>
+                    <div class="dashboard-kpi-card">
+                        <div class="kpi-icon"><i class="fas fa-comments" aria-hidden="true"></i></div>
+                        <div>
+                            <span class="kpi-label">Saved AI Chats</span>
+                            <h3 id="kpiChatsValue">0 sessions</h3>
+                        </div>
+                    </div>
+                    <div class="dashboard-kpi-card">
+                        <div class="kpi-icon"><i class="fas fa-dollar-sign" aria-hidden="true"></i></div>
+                        <div>
+                            <span class="kpi-label">Target Hourly Rate</span>
+                            <h3 id="kpiRateValue">Not set</h3>
+                        </div>
+                    </div>
+                    <div class="dashboard-kpi-card">
+                        <div class="kpi-icon"><i class="fas fa-cloud" aria-hidden="true"></i></div>
+                        <div>
+                            <span class="kpi-label">Sync Status</span>
+                            <h3 id="kpiSyncValue">Local Browser Storage</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Main Tabs & Panels -->
+        <section class="profile-dashboard-section">
+            <div class="container">
+                <div class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+                    <button type="button" class="dashboard-tab active" data-dash-tab="overview" role="tab" aria-selected="true">
+                        <i class="fas fa-th-large" aria-hidden="true"></i> Dashboard &amp; Tools
+                    </button>
+                    <button type="button" class="dashboard-tab" data-dash-tab="cart" role="tab" aria-selected="false">
+                        <i class="fas fa-shopping-bag" aria-hidden="true"></i> My Cart (<span class="cart-count">0</span>)
+                    </button>
+                    <button type="button" class="dashboard-tab" data-dash-tab="chats" role="tab" aria-selected="false">
+                        <i class="fas fa-history" aria-hidden="true"></i> AI Chat History
+                    </button>
+                    <button type="button" class="dashboard-tab" data-dash-tab="settings" role="tab" aria-selected="false">
+                        <i class="fas fa-user-edit" aria-hidden="true"></i> Edit Profile
+                    </button>
+                </div>
+
+                <!-- TAB 1: DASHBOARD & TOOLS HUB -->
+                <div class="dashboard-panel active" id="dashPanel-overview">
+                    <div class="dashboard-section-header">
+                        <div>
+                            <h2>Freelancer Tools <span class="orange-text">Suite</span></h2>
+                            <p>Launch interactive calculators, AI workflows, product toolkits, and quick shortcuts in one click.</p>
+                        </div>
+                        <button type="button" class="btn btn-small" id="dashOpenSearchBtn">
+                            <i class="fas fa-search" aria-hidden="true"></i> Quick Site Search (Ctrl+K)
+                        </button>
+                    </div>
+
+                    <div class="dashboard-tools-grid">
+                        <a href="detail.html?type=resource&id=rate-calculator" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-calculator" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Freelance Rate Calculator</strong>
+                                <span>Calculate hourly, day &amp; project rates with tax buffer</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="detail.html?type=resource&id=project-timeline-generator" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-calendar-check" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Project Timeline Generator</strong>
+                                <span>Split client projects into milestone phases &amp; dates</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <button type="button" class="dashboard-tool-btn" data-ai-role="strategist">
+                            <span class="tool-btn-icon"><i class="fas fa-briefcase" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>AI Proposal &amp; Pitch Strategist</strong>
+                                <span>Draft winning proposals &amp; handle pricing objections</span>
+                            </div>
+                            <i class="fas fa-sparkles tool-arrow" aria-hidden="true"></i>
+                        </button>
+
+                        <button type="button" class="dashboard-tool-btn" data-ai-role="coach">
+                            <span class="tool-btn-icon"><i class="fas fa-code" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>AI Learning &amp; Content Coach</strong>
+                                <span>Get video scripts, web dev help &amp; tutorials</span>
+                            </div>
+                            <i class="fas fa-sparkles tool-arrow" aria-hidden="true"></i>
+                        </button>
+
+                        <button type="button" class="dashboard-tool-btn" id="dashOpenChatHistoryBtn">
+                            <span class="tool-btn-icon"><i class="fas fa-history" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Review AI Chat History</strong>
+                                <span>Browse &amp; resume saved multi-turn conversations</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </button>
+
+                        <a href="detail.html?type=cart" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-shopping-cart" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Shopping Cart &amp; Checkout</strong>
+                                <span>Review selected bundles &amp; proceed to checkout</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="digital-product-store.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-store" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Digital Product Store</strong>
+                                <span>Blueprints, portfolio packs, CRM &amp; templates</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="resources.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-file-contract" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Contracts &amp; Templates Library</strong>
+                                <span>Download contracts, invoices &amp; onboarding checklists</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="education-hubb.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-graduation-cap" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Education Hub</strong>
+                                <span>Courses, video workshops &amp; coding tracks</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="content-creationn.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-podcast" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Content Creation &amp; Podcast</strong>
+                                <span>Read articles, tutorials &amp; episode show notes</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="community.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-users" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Freelancer Community</strong>
+                                <span>Connect on WhatsApp, Discord, Telegram &amp; LinkedIn</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="contact.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-headset" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Creator Support &amp; Services</strong>
+                                <span>Request custom quotes, promotion, or help</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <!-- Built-in Interactive Quick Invoice & Quote Estimator Widget -->
+                    <div class="dashboard-estimator-card">
+                        <div class="estimator-header">
+                            <div>
+                                <h3><i class="fas fa-file-invoice-dollar orange-text" aria-hidden="true"></i> Quick Quote &amp; Invoice Estimator</h3>
+                                <p>Instant dashboard tool to estimate project totals, deposits, and net payout.</p>
+                            </div>
+                            <button type="button" class="btn btn-small btn-outline" id="copyQuoteBtn">
+                                <i class="fas fa-copy" aria-hidden="true"></i> Copy Quote Summary
+                            </button>
+                        </div>
+                        <div class="estimator-grid">
+                            <div class="auth-field">
+                                <label for="estClientName">Client / Project Title</label>
+                                <input type="text" id="estClientName" value="Website & Brand Package" maxlength="100">
+                            </div>
+                            <div class="auth-field">
+                                <label for="estHours">Estimated Hours</label>
+                                <input type="number" id="estHours" value="20" min="1" max="1000">
+                            </div>
+                            <div class="auth-field">
+                                <label for="estRate">Hourly Rate ($ USD)</label>
+                                <input type="number" id="estRate" value="65" min="1" max="10000">
+                            </div>
+                            <div class="auth-field">
+                                <label for="estDepositPct">Deposit (%)</label>
+                                <input type="number" id="estDepositPct" value="50" min="0" max="100">
+                            </div>
+                        </div>
+                        <div class="estimator-results" id="estimatorResults"></div>
+                        <p class="estimator-copy-feedback" id="copyQuoteFeedback" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <!-- TAB 2: SAVED CART -->
+                <div class="dashboard-panel" id="dashPanel-cart">
+                    <div class="dashboard-section-header">
+                        <div>
+                            <h2>Your Persistent <span class="orange-text">Shopping Cart</span></h2>
+                            <p>Adjust quantities, remove items, or proceed straight to checkout.</p>
+                        </div>
+                        <div class="dashboard-inline-actions">
+                            <a href="digital-product-store.html" class="btn btn-small btn-outline">Add More Products</a>
+                            <a href="detail.html?type=cart" class="btn btn-small">Open Checkout Page</a>
+                        </div>
+                    </div>
+                    <div id="dashCartContainer"></div>
+                </div>
+
+                <!-- TAB 3: AI CHAT HISTORY -->
+                <div class="dashboard-panel" id="dashPanel-chats">
+                    <div class="dashboard-section-header">
+                        <div>
+                            <h2>Saved AI <span class="orange-text">Chat Sessions</span></h2>
+                            <p>Click any saved session to reopen the conversation right inside Colony Assistant.</p>
+                        </div>
+                        <button type="button" class="btn btn-small" id="dashNewChatBtn">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Start New AI Chat
+                        </button>
+                    </div>
+                    <div id="dashChatsContainer"></div>
+                </div>
+
+                <!-- TAB 4: EDIT PROFILE -->
+                <div class="dashboard-panel" id="dashPanel-settings">
+                    <div class="dashboard-section-header">
+                        <div>
+                            <h2>Member Profile <span class="orange-text">Details</span></h2>
+                            <p>Update your freelancer headline, bio, skills, and private contact details.</p>
+                        </div>
+                    </div>
+                    <div id="profileEditGuestNotice" class="profile-guest-notice" hidden>
+                        <p>Sign in with a verified account to save profile changes to your persistent Firestore member profile.</p>
+                        <div class="dashboard-inline-actions">
+                            <a href="auth.html?mode=login" class="btn btn-small btn-outline">Login</a>
+                            <a href="auth.html?mode=signup" class="btn btn-small">Sign Up</a>
+                        </div>
+                    </div>
+                    <form id="profileEditForm" class="profile-edit-form">
+                        <div class="profile-form-grid">
+                            <div class="auth-field">
+                                <label for="profDisplayName">Display Name</label>
+                                <input type="text" id="profDisplayName" required maxlength="100" placeholder="Your full name">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profHeadline">Professional Headline</label>
+                                <input type="text" id="profHeadline" maxlength="160" placeholder="e.g., Full-Stack Web Freelancer & UI Designer">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profHourlyRate">Target Hourly Rate ($ USD)</label>
+                                <input type="number" id="profHourlyRate" min="0" max="10000" placeholder="75">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profSkills">Top Skills (comma-separated, up to 10)</label>
+                                <input type="text" id="profSkills" maxlength="300" placeholder="React, UI/UX, Copywriting, SEO">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profLocation">Location (private)</label>
+                                <input type="text" id="profLocation" maxlength="120" placeholder="City, Country or Remote">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profWebsite">Portfolio / Website URL (private)</label>
+                                <input type="url" id="profWebsite" maxlength="250" placeholder="https://yourportfolio.com">
+                            </div>
+                        </div>
+                        <div class="auth-field">
+                            <label for="profBio">Freelancer Bio</label>
+                            <textarea id="profBio" rows="4" maxlength="600" placeholder="Share a quick summary of your freelance focus, specialty, and goals..."></textarea>
+                        </div>
+                        <div class="profile-form-footer">
+                            <button type="submit" class="btn" id="profSaveBtn">
+                                <i class="fas fa-save" aria-hidden="true"></i> Save Profile Changes
+                            </button>
+                            <span class="profile-save-feedback" id="profSaveFeedback" aria-live="polite"></span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Freelancer's Colony</h3>
+                    <p>Home of mobile freelance. Empowering independent professionals worldwide.</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="resources.html">Resources</a></li>
+                        <li><a href="digital-product-store.html">Store</a></li>
+                        <li><a href="education-hubb.html">Education Hub</a></li>
+                        <li><a href="about.html">About</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Dashboard &amp; Support</h3>
+                    <ul>
+                        <li><a href="profile.html">Profile Dashboard</a></li>
+                        <li><a href="detail.html?type=cart">Shopping Cart</a></li>
+                        <li><a href="faqs.html">FAQs</a></li>
+                        <li><a href="help-center.html">Help Center</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                        <li><a href="terms-of-service.html">Terms of Service</a></li>
+                        <li><a href="refund-policy.html">Refund Policy</a></li>
+                        <li><a href="licensing.html">Licensing</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Freelancer's Colony. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/script.js"></script>
+    <script src="../js/profile.js"></script>
+</body>
+</html>

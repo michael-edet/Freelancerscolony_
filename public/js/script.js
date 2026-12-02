@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const menuIcon = document.getElementById('menuIcon') || document.querySelector('.menu-icon');
   const mobileMenus = Array.from(document.querySelectorAll('#mobileMenu, .mobile-menu'));
   const mobileMenu = document.getElementById('mobileMenu') || mobileMenus[0] || null;
-  const MOBILE_BREAKPOINT = 1024;
+  const MOBILE_BREAKPOINT = 1120;
 
   function setMobileMenuDisplay(isOpen) {
     mobileMenus.forEach(menu => {
@@ -157,15 +157,191 @@ document.addEventListener('DOMContentLoaded', function() {
     yearEl.textContent = String(new Date().getFullYear());
   }
 
-  // Sync cart count across pages
-  try {
-    const cart = JSON.parse(localStorage.getItem('fc_cart') || '[]');
-    const count = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+  // Ensure Firebase bundle loads on every page
+  const inHtmlDir = /\/html\/[^/]*$/i.test(window.location.pathname);
+  const toRelativePage = (p) => {
+    if (p === 'index.html' || p.startsWith('index.html#')) {
+      return inHtmlDir ? '../' + p : p;
+    }
+    return (inHtmlDir ? '' : 'html/') + p;
+  };
+  if (!window.FC_FIREBASE && !document.querySelector('script[src*="fc-firebase.js"]')) {
+    const fbScript = document.createElement('script');
+    fbScript.src = inHtmlDir ? '../js/fc-firebase.js' : 'js/fc-firebase.js';
+    fbScript.async = true;
+    document.head.appendChild(fbScript);
+  }
+
+  // Accurate Persistent Cart Store (localStorage + Firestore cloud sync)
+  const CART_STORAGE_KEY = 'fc_cart';
+  const CART_UID_KEY = 'fc_cart_uid';
+  const CART_CLEARED_KEY = 'fc_cart_cleared_uid';
+
+  function normalizeCartItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id || raw.productId || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_\-]/g, '-')
+      .slice(0, 128);
+    const title = String(raw.title || '').trim().slice(0, 200);
+    const price = String(raw.price || '$0.00').trim().slice(0, 40) || '$0.00';
+    const qtyNum = Math.round(Number(raw.qty) || 1);
+    const qty = Math.min(99, Math.max(1, qtyNum));
+    if (!id || !title) return null;
+    const item = { id, title, price, qty };
+    if (typeof raw.image === 'string' && raw.image.trim()) {
+      item.image = raw.image.trim().slice(0, 300);
+    }
+    return item;
+  }
+
+  function normalizeCartArray(list) {
+    const map = new Map();
+    (Array.isArray(list) ? list : []).forEach(raw => {
+      const clean = normalizeCartItem(raw);
+      if (!clean) return;
+      const existing = map.get(clean.id);
+      if (existing) {
+        existing.qty = Math.min(99, existing.qty + clean.qty);
+        if (!existing.image && clean.image) existing.image = clean.image;
+      } else {
+        map.set(clean.id, clean);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function updateCartBadges(cart) {
+    const count = (Array.isArray(cart) ? cart : []).reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
     document.querySelectorAll('.cart-count').forEach(el => {
       el.textContent = String(count);
     });
-  } catch {
-    // ignore storage errors
+  }
+
+  let cartCloudSyncTimer = null;
+  function scheduleCartCloudSync(cart) {
+    if (cartCloudSyncTimer) clearTimeout(cartCloudSyncTimer);
+    cartCloudSyncTimer = setTimeout(() => {
+      const fb = window.FC_FIREBASE;
+      const u = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+      if (fb && u && u.emailVerified && typeof fb.syncCartToCloud === 'function') {
+        fb.syncCartToCloud(cart).catch(err => console.error('Cloud cart sync failed:', err));
+      }
+    }, 150);
+  }
+
+  const FC_STORE = {
+    getCart() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+        return normalizeCartArray(parsed);
+      } catch {
+        return [];
+      }
+    },
+    saveCart(cart, opts = {}) {
+      const normalized = normalizeCartArray(cart);
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(normalized));
+        const u = window.FC_FIREBASE && window.FC_FIREBASE.getCurrentUser ? window.FC_FIREBASE.getCurrentUser() : null;
+        if (u && u.emailVerified) {
+          localStorage.setItem(CART_UID_KEY, u.uid);
+          if (normalized.length === 0) localStorage.setItem(CART_CLEARED_KEY, u.uid);
+          else localStorage.removeItem(CART_CLEARED_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+      updateCartBadges(normalized);
+      window.dispatchEvent(new CustomEvent('fc-cart-updated', { detail: { cart: normalized } }));
+      if (!opts.skipCloud) {
+        scheduleCartCloudSync(normalized);
+      }
+      return normalized;
+    },
+    addToCart(rawItem) {
+      const clean = normalizeCartItem(rawItem);
+      if (!clean) return this.getCart();
+      const cart = this.getCart();
+      const existing = cart.find(c => c.id === clean.id);
+      if (existing) {
+        existing.qty = Math.min(99, (existing.qty || 1) + (clean.qty || 1));
+        if (!existing.title) existing.title = clean.title;
+        if (!existing.price) existing.price = clean.price;
+      } else {
+        cart.push(clean);
+      }
+      return this.saveCart(cart);
+    },
+    updateQty(id, delta) {
+      const cart = this.getCart();
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return cart;
+      const nextQty = (cart[idx].qty || 1) + Number(delta || 0);
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else {
+        cart[idx].qty = Math.min(99, nextQty);
+      }
+      return this.saveCart(cart);
+    },
+    removeItem(id) {
+      const cart = this.getCart().filter(c => c.id !== id);
+      return this.saveCart(cart);
+    },
+    clearCart() {
+      return this.saveCart([]);
+    },
+    getTotalPrice(cartOverride) {
+      const list = Array.isArray(cartOverride) ? cartOverride : this.getCart();
+      return list.reduce((sum, item) => {
+        const unit = parseFloat(String(item.price || '0').replace(/[^0-9.]/g, '')) || 0;
+        return sum + unit * (Number(item.qty) || 1);
+      }, 0);
+    }
+  };
+
+  window.FC_STORE = FC_STORE;
+  updateCartBadges(FC_STORE.getCart());
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === CART_STORAGE_KEY) {
+      const updated = FC_STORE.getCart();
+      updateCartBadges(updated);
+      window.dispatchEvent(new CustomEvent('fc-cart-updated', { detail: { cart: updated } }));
+    }
+  });
+
+  async function reconcileCartWithCloud(user) {
+    if (!user || !user.emailVerified || !window.FC_FIREBASE) return;
+    try {
+      const cloudItems = normalizeCartArray(await window.FC_FIREBASE.loadCloudCart());
+      const localItems = FC_STORE.getCart();
+      const lastUid = localStorage.getItem(CART_UID_KEY) || '';
+      const clearedUid = localStorage.getItem(CART_CLEARED_KEY) || '';
+
+      if (localItems.length === 0 && cloudItems.length > 0 && clearedUid !== user.uid) {
+        FC_STORE.saveCart(cloudItems, { skipCloud: true });
+      } else if (localItems.length > 0 && lastUid !== user.uid) {
+        // Merge guest cart items into cloud account cart on sign-in
+        const merged = new Map();
+        cloudItems.forEach(item => merged.set(item.id, { ...item }));
+        localItems.forEach(item => {
+          const prev = merged.get(item.id);
+          if (prev) {
+            merged.set(item.id, { ...prev, qty: Math.min(99, Math.max(prev.qty, item.qty)) });
+          } else {
+            merged.set(item.id, { ...item });
+          }
+        });
+        const mergedList = Array.from(merged.values());
+        FC_STORE.saveCart(mergedList, { skipCloud: true });
+        await window.FC_FIREBASE.syncCartToCloud(mergedList);
+      }
+      localStorage.setItem(CART_UID_KEY, user.uid);
+    } catch (err) {
+      console.error('Cart cloud reconciliation failed:', err);
+    }
   }
 
   // Newsletter Form Submission
@@ -214,7 +390,9 @@ document.addEventListener('DOMContentLoaded', function() {
       { t: 'Privacy Policy', g: 'Pages & Support', b: 'Support', c: 'Legal & Privacy', d: 'How Freelancer\'s Colony collects, uses, and protects your personal information.', k: 'privacy policy data security cookies legal', url: toPageUrl('privacy-policy.html') },
       { t: 'Terms of Service', g: 'Pages & Support', b: 'Support', c: 'Legal • Terms', d: 'Terms governing use of Freelancer\'s Colony website, courses, digital products, and services.', k: 'terms of service tos agreement rules legal', url: toPageUrl('terms-of-service.html') },
       { t: 'Refund Policy', g: 'Pages & Support', b: 'Support', c: 'Legal • Refunds', d: 'Refund eligibility and timelines for digital products, video courses, workshops, and Extra Services.', k: 'refund policy returns guarantee billing', url: toPageUrl('refund-policy.html') },
-      { t: 'Licensing Terms', g: 'Pages & Support', b: 'Support', c: 'Legal • Usage Rights', d: 'Solo Freelancer and Agency Multi-Seat usage rights for templates, bundles, and code packs.', k: 'licensing license commercial client rights legal', url: toPageUrl('licensing.html') }
+      { t: 'Licensing Terms', g: 'Pages & Support', b: 'Support', c: 'Legal • Usage Rights', d: 'Solo Freelancer and Agency Multi-Seat usage rights for templates, bundles, and code packs.', k: 'licensing license commercial client rights legal', url: toPageUrl('licensing.html') },
+      { t: 'Login / Sign Up Account', g: 'Pages & Support', b: 'Account', c: 'Member Authentication', d: 'Sign in or create a Freelancer\'s Colony account to sync your cart, AI chat history, and profile dashboard.', k: 'login sign in sign up register account google auth', url: toPageUrl('auth.html') },
+      { t: 'User Profile & Tools Dashboard', g: 'Pages & Support', b: 'Account', c: 'Profile • Tools & Saved Data', d: 'Manage your freelancer profile, launch calculators & project tools, inspect your cart, and revisit saved AI chat sessions.', k: 'profile dashboard account tools rate calculator invoice chat history cart', url: toPageUrl('profile.html') }
     ];
 
     const CATALOG_ITEMS = [
@@ -369,6 +547,137 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     const mobileListEl = document.querySelector('#mobileMenu ul, .mobile-menu ul');
+
+    // Navbar & Mobile Menu Auth Actions (Login / Sign Up or Profile / Sign Out)
+    let navAuthActions = document.getElementById('navAuthActions');
+    if (navbarEl && !navAuthActions) {
+      navAuthActions = document.createElement('div');
+      navAuthActions.id = 'navAuthActions';
+      navAuthActions.className = 'nav-auth-actions';
+      const menuIconEl = document.getElementById('menuIcon');
+      if (menuIconEl && menuIconEl.parentElement === navbarEl) {
+        navbarEl.insertBefore(navAuthActions, menuIconEl);
+      } else {
+        navbarEl.appendChild(navAuthActions);
+      }
+    }
+
+    let mobileAuthActions = document.getElementById('mobileAuthActions');
+    if (mobileListEl && !mobileAuthActions) {
+      mobileAuthActions = document.createElement('li');
+      mobileAuthActions.id = 'mobileAuthActions';
+      mobileAuthActions.className = 'mobile-menu-auth-item';
+      mobileListEl.appendChild(mobileAuthActions);
+    }
+
+    function getUserInitials(user) {
+      const name = (user && (user.displayName || user.email)) || 'FC';
+      return name
+        .split(/[\s@._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join('') || 'FC';
+    }
+
+    function renderNavbarAuth(user) {
+      const isProfilePage = /\/profile\.html$/i.test(window.location.pathname);
+      const isAuthPage = /\/auth\.html$/i.test(window.location.pathname);
+
+      if (navAuthActions) {
+        navAuthActions.innerHTML = '';
+        if (user) {
+          const profileLink = document.createElement('a');
+          profileLink.href = toRelativePage('profile.html');
+          profileLink.className = 'nav-profile-pill' + (isProfilePage ? ' active' : '');
+          profileLink.title = 'Open Profile & Tools Dashboard';
+
+          const avatar = document.createElement('span');
+          avatar.className = 'nav-avatar-initials';
+          avatar.textContent = getUserInitials(user);
+
+          const label = document.createElement('span');
+          label.className = 'nav-profile-name';
+          const firstName = (user.displayName || user.email || 'Profile').split(/\s|@/)[0];
+          label.textContent = firstName.slice(0, 14);
+
+          profileLink.appendChild(avatar);
+          profileLink.appendChild(label);
+
+          const signOutBtn = document.createElement('button');
+          signOutBtn.type = 'button';
+          signOutBtn.className = 'nav-auth-btn nav-auth-outline';
+          signOutBtn.setAttribute('aria-label', 'Sign out');
+          signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span>Sign Out</span>';
+          signOutBtn.addEventListener('click', () => {
+            window.FC_FIREBASE?.signOut().catch(() => {});
+          });
+
+          navAuthActions.appendChild(profileLink);
+          navAuthActions.appendChild(signOutBtn);
+        } else {
+          const loginLink = document.createElement('a');
+          loginLink.href = toRelativePage('auth.html?mode=login');
+          loginLink.className = 'nav-auth-btn nav-auth-outline' + (isAuthPage && !window.location.search.includes('signup') ? ' active' : '');
+          loginLink.textContent = 'Login';
+
+          const signupLink = document.createElement('a');
+          signupLink.href = toRelativePage('auth.html?mode=signup');
+          signupLink.className = 'nav-auth-btn nav-auth-primary';
+          signupLink.textContent = 'Sign Up';
+
+          navAuthActions.appendChild(loginLink);
+          navAuthActions.appendChild(signupLink);
+        }
+      }
+
+      if (mobileAuthActions) {
+        mobileAuthActions.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'mobile-auth-wrap';
+        if (user) {
+          const profileLink = document.createElement('a');
+          profileLink.href = toRelativePage('profile.html');
+          profileLink.className = 'btn btn-small';
+          profileLink.innerHTML = '<i class="fas fa-user-circle"></i> Dashboard & Tools';
+
+          const signOutBtn = document.createElement('button');
+          signOutBtn.type = 'button';
+          signOutBtn.className = 'btn btn-small btn-outline';
+          signOutBtn.textContent = 'Sign Out';
+          signOutBtn.addEventListener('click', () => {
+            window.FC_FIREBASE?.signOut().catch(() => {});
+          });
+
+          wrap.appendChild(profileLink);
+          wrap.appendChild(signOutBtn);
+        } else {
+          const loginLink = document.createElement('a');
+          loginLink.href = toRelativePage('auth.html?mode=login');
+          loginLink.className = 'btn btn-small btn-outline';
+          loginLink.textContent = 'Login';
+
+          const signupLink = document.createElement('a');
+          signupLink.href = toRelativePage('auth.html?mode=signup');
+          signupLink.className = 'btn btn-small';
+          signupLink.textContent = 'Sign Up';
+
+          wrap.appendChild(loginLink);
+          wrap.appendChild(signupLink);
+        }
+        mobileAuthActions.appendChild(wrap);
+      }
+    }
+
+    renderNavbarAuth(window.FC_FIREBASE && window.FC_FIREBASE.getCurrentUser ? window.FC_FIREBASE.getCurrentUser() : null);
+    window.addEventListener('fc-auth-changed', (e) => {
+      const user = e && e.detail ? e.detail.user : null;
+      renderNavbarAuth(user);
+      if (user && user.emailVerified) {
+        reconcileCartWithCloud(user);
+      }
+    });
+
     let mobileSearchBtn = document.getElementById('mobileSearchBtn');
     if (mobileListEl && !mobileSearchBtn) {
       const li = document.createElement('li');
@@ -708,11 +1017,12 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   })();
 
-  // Global Multi-Turn Gemini Chatbot Assistant
+  // Global Multi-Turn Gemini Chatbot Assistant with Multi-Session History
   (function initGeminiChatbot() {
     if (document.getElementById('fcChatbotRoot')) return;
 
-    const STORAGE_KEY = 'fc_chat_state_v1';
+    const SESSIONS_STORAGE_KEY = 'fc_chat_sessions_v1';
+    const LEGACY_SESSION_KEY = 'fc_chat_state_v1';
     const ROLE_OPTIONS = [
       { id: 'assistant', label: 'Colony Guide', hint: 'Site navigation, resources & workflows' },
       { id: 'strategist', label: 'Freelance Strategist', hint: 'Pricing, client pitches & scope advice' },
@@ -726,37 +1036,156 @@ document.addEventListener('DOMContentLoaded', function() {
       'Help me draft a cold client outreach message'
     ];
 
-    let state = {
-      role: 'assistant',
-      messages: []
-    };
-
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && typeof saved === 'object') {
-        if (typeof saved.role === 'string' && ROLE_OPTIONS.some(r => r.id === saved.role)) {
-          state.role = saved.role;
-        }
-        if (Array.isArray(saved.messages)) {
-          state.messages = saved.messages
-            .filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string' && m.text.trim())
-            .slice(-30);
-        }
-      }
-    } catch {
-      // ignore storage read errors
+    function makeSessionId() {
+      return 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     }
 
-    function saveState() {
+    function deriveTitle(messages, fallbackTitle) {
+      const firstUser = (messages || []).find(m => m && m.role === 'user' && m.text);
+      if (firstUser) {
+        const cleaned = firstUser.text.replace(/\s+/g, ' ').trim();
+        return cleaned.length > 52 ? cleaned.slice(0, 52) + '...' : cleaned;
+      }
+      return fallbackTitle || 'New Conversation';
+    }
+
+    function createEmptySession(role = 'assistant') {
+      const safeRole = ROLE_OPTIONS.some(r => r.id === role) ? role : 'assistant';
+      const now = Date.now();
+      return {
+        id: makeSessionId(),
+        title: 'New Conversation',
+        role: safeRole,
+        messages: [],
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+
+    function normalizeSession(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const id = String(raw.id || makeSessionId()).replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 128);
+      if (!id) return null;
+      const role = ROLE_OPTIONS.some(r => r.id === raw.role) ? raw.role : 'assistant';
+      const messages = Array.isArray(raw.messages)
+        ? raw.messages
+            .filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string' && m.text.trim())
+            .map(m => ({
+              role: m.role,
+              text: m.text.trim().slice(0, 4000),
+              ...(m.role === 'model' && typeof m.roleLabel === 'string' ? { roleLabel: m.roleLabel.slice(0, 60) } : {})
+            }))
+            .slice(-60)
+        : [];
+      const createdAt = Number(raw.createdAt) || Date.now();
+      const updatedAt = Number(raw.updatedAt) || createdAt;
+      const rawTitle = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 160) : '';
+      const title = rawTitle && rawTitle !== 'New Conversation' ? rawTitle : deriveTitle(messages, 'New Conversation');
+      return { id, title, role, messages, createdAt, updatedAt };
+    }
+
+    let store = {
+      activeSessionId: '',
+      sessions: []
+    };
+
+    function loadSessionsStore() {
+      let parsed = null;
       try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-          role: state.role,
-          messages: state.messages.slice(-30)
+        parsed = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) || 'null');
+      } catch {
+        parsed = null;
+      }
+
+      if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+        const cleaned = parsed.sessions.map(normalizeSession).filter(Boolean).slice(0, 40);
+        if (cleaned.length > 0) {
+          store.sessions = cleaned;
+          store.activeSessionId = cleaned.some(s => s.id === parsed.activeSessionId)
+            ? parsed.activeSessionId
+            : cleaned[0].id;
+          return;
+        }
+      }
+
+      // Migrate any legacy sessionStorage state cleanly
+      try {
+        const legacy = JSON.parse(sessionStorage.getItem(LEGACY_SESSION_KEY) || 'null');
+        if (legacy && Array.isArray(legacy.messages) && legacy.messages.length > 0) {
+          const migrated = normalizeSession({
+            id: makeSessionId(),
+            role: legacy.role,
+            messages: legacy.messages,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          });
+          if (migrated) {
+            store.sessions = [migrated];
+            store.activeSessionId = migrated.id;
+            saveStoreToLocal();
+            return;
+          }
+        }
+      } catch {
+        // ignore migration read errors
+      }
+
+      const fresh = createEmptySession('assistant');
+      store.sessions = [fresh];
+      store.activeSessionId = fresh.id;
+    }
+
+    function getActiveSession() {
+      let current = store.sessions.find(s => s.id === store.activeSessionId);
+      if (!current) {
+        if (!store.sessions.length) {
+          current = createEmptySession('assistant');
+          store.sessions.unshift(current);
+        } else {
+          current = store.sessions[0];
+        }
+        store.activeSessionId = current.id;
+      }
+      return current;
+    }
+
+    const sessionSubscribers = new Set();
+    function notifySessionSubscribers() {
+      sessionSubscribers.forEach(cb => {
+        try {
+          cb(store.sessions);
+        } catch {
+          // ignore subscriber errors
+        }
+      });
+      window.dispatchEvent(new CustomEvent('fc-chat-sessions-updated', { detail: { sessions: store.sessions } }));
+    }
+
+    function saveStoreToLocal() {
+      try {
+        // Keep newest first, cap at 40 sessions in localStorage
+        const sorted = [...store.sessions]
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+          .slice(0, 40);
+        store.sessions = sorted;
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify({
+          activeSessionId: store.activeSessionId,
+          sessions: sorted
         }));
       } catch {
         // ignore storage quota errors
       }
+      notifySessionSubscribers();
     }
+
+    function syncSessionToCloud(session) {
+      const fb = window.FC_FIREBASE;
+      const u = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+      if (!fb || !u || !u.emailVerified || !session || !session.messages.length) return;
+      fb.syncChatSessionToCloud(session).catch(err => console.error('Cloud chat sync failed:', err));
+    }
+
+    loadSessionsStore();
 
     const root = document.createElement('div');
     root.id = 'fcChatbotRoot';
@@ -785,7 +1214,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const titleText = document.createElement('div');
     const titleH = document.createElement('h3');
-    titleH.textContent = "Colony Assistant";
+    titleH.textContent = 'Colony Assistant';
     const roleSubtitle = document.createElement('p');
     roleSubtitle.id = 'fcChatRoleSubtitle';
     titleText.appendChild(titleH);
@@ -795,12 +1224,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const headerActions = document.createElement('div');
     headerActions.className = 'fc-chatbot-header-actions';
 
-    const clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'fc-chatbot-icon-btn';
-    clearBtn.title = 'Start new chat';
-    clearBtn.setAttribute('aria-label', 'Start new chat');
-    clearBtn.innerHTML = '<i class="fas fa-rotate-left" aria-hidden="true"></i>';
+    const historyBtn = document.createElement('button');
+    historyBtn.type = 'button';
+    historyBtn.id = 'fcChatHistoryBtn';
+    historyBtn.className = 'fc-chatbot-history-btn';
+    historyBtn.title = 'Toggle chat history';
+    historyBtn.setAttribute('aria-label', 'Toggle chat history');
+    historyBtn.setAttribute('aria-pressed', 'false');
+    historyBtn.innerHTML = '<i class="fas fa-history" aria-hidden="true"></i><span>History</span>';
+
+    const newChatBtn = document.createElement('button');
+    newChatBtn.type = 'button';
+    newChatBtn.id = 'fcChatNewBtn';
+    newChatBtn.className = 'fc-chatbot-icon-btn';
+    newChatBtn.title = 'Start new chat';
+    newChatBtn.setAttribute('aria-label', 'Start new chat');
+    newChatBtn.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i>';
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -809,7 +1248,8 @@ document.addEventListener('DOMContentLoaded', function() {
     closeBtn.setAttribute('aria-label', 'Close chat');
     closeBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
 
-    headerActions.appendChild(clearBtn);
+    headerActions.appendChild(historyBtn);
+    headerActions.appendChild(newChatBtn);
     headerActions.appendChild(closeBtn);
     header.appendChild(titleWrap);
     header.appendChild(headerActions);
@@ -825,7 +1265,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const option = document.createElement('option');
       option.value = opt.id;
       option.textContent = opt.label;
-      if (opt.id === state.role) option.selected = true;
       roleSelect.appendChild(option);
     });
     roleBar.appendChild(roleLabel);
@@ -836,6 +1275,11 @@ document.addEventListener('DOMContentLoaded', function() {
     messagesWrap.className = 'fc-chatbot-messages';
     messagesWrap.setAttribute('role', 'log');
     messagesWrap.setAttribute('aria-live', 'polite');
+
+    const historyView = document.createElement('div');
+    historyView.id = 'fcChatbotHistoryView';
+    historyView.className = 'fc-chatbot-history-view';
+    historyView.setAttribute('aria-hidden', 'true');
 
     const errorBanner = document.createElement('div');
     errorBanner.id = 'fcChatbotError';
@@ -866,6 +1310,7 @@ document.addEventListener('DOMContentLoaded', function() {
     panel.appendChild(header);
     panel.appendChild(roleBar);
     panel.appendChild(messagesWrap);
+    panel.appendChild(historyView);
     panel.appendChild(errorBanner);
     panel.appendChild(form);
 
@@ -874,10 +1319,212 @@ document.addEventListener('DOMContentLoaded', function() {
     document.body.appendChild(root);
 
     let isLoading = false;
+    let isHistoryView = false;
 
-    function updateRoleSubtitle() {
-      const current = ROLE_OPTIONS.find(r => r.id === state.role) || ROLE_OPTIONS[0];
-      roleSubtitle.textContent = current.hint;
+    function formatSessionTime(ts) {
+      if (!ts) return 'Recently';
+      const d = new Date(ts);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      return sameDay
+        ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
+    function updateRoleUI() {
+      const session = getActiveSession();
+      const current = ROLE_OPTIONS.find(r => r.id === session.role) || ROLE_OPTIONS[0];
+      roleSelect.value = current.id;
+      roleSubtitle.textContent = isHistoryView ? 'Saved conversations & previous sessions' : current.hint;
+    }
+
+    function setHistoryView(showHistory) {
+      isHistoryView = Boolean(showHistory);
+      historyBtn.classList.toggle('active', isHistoryView);
+      historyBtn.setAttribute('aria-pressed', isHistoryView ? 'true' : 'false');
+      const btnText = historyBtn.querySelector('span');
+      if (btnText) btnText.textContent = isHistoryView ? 'Active Chat' : 'History';
+
+      roleBar.style.display = isHistoryView ? 'none' : '';
+      messagesWrap.style.display = isHistoryView ? 'none' : '';
+      form.style.display = isHistoryView ? 'none' : '';
+      if (isHistoryView) {
+        errorBanner.classList.remove('visible');
+      }
+      historyView.classList.toggle('open', isHistoryView);
+      historyView.setAttribute('aria-hidden', isHistoryView ? 'false' : 'true');
+      updateRoleUI();
+
+      if (isHistoryView) {
+        renderHistoryList();
+      } else {
+        renderMessages();
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+
+    function renderHistoryList() {
+      historyView.innerHTML = '';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'fc-history-topbar';
+
+      const savedWithMessages = store.sessions.filter(s => s.messages.length > 0);
+      const countLabel = document.createElement('span');
+      countLabel.className = 'fc-history-count';
+      countLabel.textContent = `${savedWithMessages.length} Saved Session${savedWithMessages.length === 1 ? '' : 's'}`;
+
+      const startBtn = document.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className = 'fc-history-new-btn';
+      startBtn.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> New Chat';
+      startBtn.addEventListener('click', () => {
+        if (isLoading) return;
+        startFreshSession();
+        setHistoryView(false);
+      });
+
+      topBar.appendChild(countLabel);
+      topBar.appendChild(startBtn);
+      historyView.appendChild(topBar);
+
+      if (!savedWithMessages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'fc-history-empty';
+        empty.innerHTML = `
+          <i class="fas fa-comments" aria-hidden="true"></i>
+          <h4>No Previous Chats Yet</h4>
+          <p>Start a conversation with Colony Assistant and your chat sessions will automatically be saved here across visits.</p>
+        `;
+        const goChatBtn = document.createElement('button');
+        goChatBtn.type = 'button';
+        goChatBtn.className = 'btn btn-small';
+        goChatBtn.textContent = 'Start Chatting';
+        goChatBtn.addEventListener('click', () => setHistoryView(false));
+        empty.appendChild(goChatBtn);
+        historyView.appendChild(empty);
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'fc-history-list';
+
+      savedWithMessages.forEach(session => {
+        const isActive = session.id === store.activeSessionId;
+        const roleMeta = ROLE_OPTIONS.find(r => r.id === session.role) || ROLE_OPTIONS[0];
+        const card = document.createElement('div');
+        card.className = 'fc-history-item' + (isActive ? ' active' : '');
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'fc-history-item-main';
+        selectBtn.addEventListener('click', () => {
+          if (isLoading) return;
+          store.activeSessionId = session.id;
+          saveStoreToLocal();
+          setHistoryView(false);
+        });
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'fc-history-item-title';
+        titleEl.textContent = session.title || deriveTitle(session.messages, 'Saved Chat');
+
+        const lastMsg = session.messages[session.messages.length - 1];
+        const previewEl = document.createElement('div');
+        previewEl.className = 'fc-history-item-preview';
+        previewEl.textContent = lastMsg ? lastMsg.text.replace(/\s+/g, ' ').slice(0, 72) : '';
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'fc-history-item-meta';
+
+        const roleSpan = document.createElement('span');
+        roleSpan.className = 'fc-history-role-tag';
+        roleSpan.textContent = roleMeta.label;
+
+        const msgCountSpan = document.createElement('span');
+        msgCountSpan.textContent = `${session.messages.length} msg${session.messages.length === 1 ? '' : 's'} • ${formatSessionTime(session.updatedAt)}`;
+
+        metaEl.appendChild(roleSpan);
+        metaEl.appendChild(msgCountSpan);
+        if (isActive) {
+          const activeTag = document.createElement('span');
+          activeTag.className = 'fc-history-active-tag';
+          activeTag.textContent = 'Current';
+          metaEl.appendChild(activeTag);
+        }
+
+        selectBtn.appendChild(titleEl);
+        if (previewEl.textContent) selectBtn.appendChild(previewEl);
+        selectBtn.appendChild(metaEl);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'fc-history-delete-btn';
+        delBtn.title = 'Delete conversation';
+        delBtn.setAttribute('aria-label', 'Delete conversation');
+        delBtn.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i>';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSessionById(session.id);
+        });
+
+        card.appendChild(selectBtn);
+        card.appendChild(delBtn);
+        list.appendChild(card);
+      });
+
+      historyView.appendChild(list);
+    }
+
+    function deleteSessionById(sessionId) {
+      store.sessions = store.sessions.filter(s => s.id !== sessionId);
+      if (store.activeSessionId === sessionId || !store.sessions.length) {
+        const nextWithMsgs = store.sessions[0];
+        if (nextWithMsgs) {
+          store.activeSessionId = nextWithMsgs.id;
+        } else {
+          const fresh = createEmptySession(roleSelect.value || 'assistant');
+          store.sessions = [fresh];
+          store.activeSessionId = fresh.id;
+        }
+      }
+      saveStoreToLocal();
+      const fb = window.FC_FIREBASE;
+      const u = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+      if (fb && u && u.emailVerified) {
+        fb.deleteCloudChatSession(sessionId).catch(err => console.error('Cloud session delete failed:', err));
+      }
+      if (isHistoryView) renderHistoryList();
+      renderMessages();
+      updateRoleUI();
+    }
+
+    function startFreshSession(preferredRole) {
+      const current = getActiveSession();
+      const roleToUse = ROLE_OPTIONS.some(r => r.id === preferredRole) ? preferredRole : (current.role || 'assistant');
+      if (current.messages.length === 0) {
+        current.role = roleToUse;
+        current.updatedAt = Date.now();
+        saveStoreToLocal();
+        updateRoleUI();
+        renderMessages();
+        return;
+      }
+      // Reuse any empty draft if one exists
+      const emptyExisting = store.sessions.find(s => s.messages.length === 0);
+      if (emptyExisting) {
+        emptyExisting.role = roleToUse;
+        emptyExisting.updatedAt = Date.now();
+        store.activeSessionId = emptyExisting.id;
+      } else {
+        const fresh = createEmptySession(roleToUse);
+        store.sessions.unshift(fresh);
+        store.activeSessionId = fresh.id;
+      }
+      saveStoreToLocal();
+      showChatError('');
+      updateRoleUI();
+      renderMessages();
     }
 
     function appendFormattedText(container, text) {
@@ -906,14 +1553,15 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function renderMessages() {
+      const session = getActiveSession();
       messagesWrap.innerHTML = '';
 
-      if (!state.messages.length && !isLoading) {
+      if (!session.messages.length && !isLoading) {
         const welcome = document.createElement('div');
         welcome.className = 'fc-chatbot-welcome';
 
         const intro = document.createElement('p');
-        intro.textContent = "Hi! Choose a role above and ask anything about freelancing, pricing, digital kits, courses, or content creation.";
+        intro.textContent = 'Hi! Choose a role above and ask anything about freelancing, pricing, digital kits, courses, or content creation.';
         welcome.appendChild(intro);
 
         const starters = document.createElement('div');
@@ -933,7 +1581,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
 
-      state.messages.forEach(msg => {
+      session.messages.forEach(msg => {
         const row = document.createElement('div');
         row.className = 'fc-chatbot-msg ' + (msg.role === 'user' ? 'user' : 'model');
 
@@ -980,7 +1628,7 @@ document.addEventListener('DOMContentLoaded', function() {
       panel.setAttribute('aria-hidden', open ? 'false' : 'true');
       fab.classList.toggle('open', open);
       fab.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) {
+      if (open && !isHistoryView) {
         setTimeout(() => input.focus(), 40);
       }
     }
@@ -989,10 +1637,13 @@ document.addEventListener('DOMContentLoaded', function() {
       const text = String(rawText || '').trim();
       if (!text || isLoading) return;
 
+      const session = getActiveSession();
       showChatError('');
-      const historyToSend = state.messages.map(m => ({ role: m.role, text: m.text }));
-      state.messages.push({ role: 'user', text });
-      saveState();
+      const historyToSend = session.messages.map(m => ({ role: m.role, text: m.text }));
+      session.messages.push({ role: 'user', text });
+      session.title = deriveTitle(session.messages, session.title);
+      session.updatedAt = Date.now();
+      saveStoreToLocal();
 
       input.value = '';
       input.style.height = 'auto';
@@ -1007,7 +1658,7 @@ document.addEventListener('DOMContentLoaded', function() {
           body: JSON.stringify({
             message: text,
             history: historyToSend,
-            role: state.role,
+            role: session.role,
             pageContext: {
               title: document.title,
               path: window.location.pathname
@@ -1023,15 +1674,18 @@ document.addEventListener('DOMContentLoaded', function() {
           throw new Error('The assistant returned an empty reply.');
         }
 
-        state.messages.push({
+        session.messages.push({
           role: 'model',
           text: data.reply,
           roleLabel: data.roleLabel || 'Colony Assistant'
         });
-        saveState();
+        session.updatedAt = Date.now();
+        saveStoreToLocal();
+        syncSessionToCloud(session);
       } catch (err) {
-        state.messages.pop();
-        saveState();
+        session.messages.pop();
+        session.title = deriveTitle(session.messages, 'New Conversation');
+        saveStoreToLocal();
         input.value = text;
         showChatError(err && err.message ? err.message : 'Unable to reach the assistant right now.');
       } finally {
@@ -1041,6 +1695,56 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     }
 
+    async function reconcileChatWithCloud(user) {
+      if (!user || !user.emailVerified || !window.FC_FIREBASE) return;
+      try {
+        const cloudSessions = await window.FC_FIREBASE.loadCloudChatSessions();
+        const byId = new Map();
+        store.sessions.forEach(s => byId.set(s.id, s));
+        cloudSessions.forEach(cs => {
+          const clean = normalizeSession(cs);
+          if (!clean) return;
+          const localMatch = byId.get(clean.id);
+          if (!localMatch || (clean.updatedAt || 0) > (localMatch.updatedAt || 0) || clean.messages.length > localMatch.messages.length) {
+            byId.set(clean.id, clean);
+          }
+        });
+        store.sessions = Array.from(byId.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        // If active session was empty draft and we fetched cloud sessions, keep active valid
+        saveStoreToLocal();
+
+        // Push any local non-empty sessions missing on cloud
+        const cloudIds = new Set(cloudSessions.map(c => c.id));
+        for (const s of store.sessions) {
+          if (s.messages.length > 0 && !cloudIds.has(s.id)) {
+            syncSessionToCloud(s);
+          }
+        }
+        if (isHistoryView) renderHistoryList();
+        renderMessages();
+        updateRoleUI();
+      } catch (err) {
+        console.error('Cloud chat history sync failed:', err);
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SESSIONS_STORAGE_KEY) {
+        loadSessionsStore();
+        updateRoleUI();
+        renderMessages();
+        if (isHistoryView) renderHistoryList();
+        notifySessionSubscribers();
+      }
+    });
+
+    window.addEventListener('fc-auth-changed', (e) => {
+      const user = e && e.detail ? e.detail.user : null;
+      if (user && user.emailVerified) {
+        reconcileChatWithCloud(user);
+      }
+    });
+
     fab.addEventListener('click', () => {
       setPanelOpen(!panel.classList.contains('open'));
     });
@@ -1049,18 +1753,23 @@ document.addEventListener('DOMContentLoaded', function() {
       setPanelOpen(false);
     });
 
-    clearBtn.addEventListener('click', () => {
+    historyBtn.addEventListener('click', () => {
       if (isLoading) return;
-      state.messages = [];
-      saveState();
-      showChatError('');
-      renderMessages();
+      setHistoryView(!isHistoryView);
+    });
+
+    newChatBtn.addEventListener('click', () => {
+      if (isLoading) return;
+      startFreshSession();
+      if (isHistoryView) setHistoryView(false);
     });
 
     roleSelect.addEventListener('change', () => {
-      state.role = roleSelect.value;
-      saveState();
-      updateRoleSubtitle();
+      const session = getActiveSession();
+      session.role = roleSelect.value;
+      session.updatedAt = Date.now();
+      saveStoreToLocal();
+      updateRoleUI();
     });
 
     input.addEventListener('input', () => {
@@ -1086,7 +1795,37 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
 
-    updateRoleSubtitle();
+    window.FC_CHATBOT = {
+      open(preferredRole) {
+        if (preferredRole) startFreshSession(preferredRole);
+        setHistoryView(false);
+        setPanelOpen(true);
+      },
+      openHistory() {
+        setPanelOpen(true);
+        setHistoryView(true);
+      },
+      loadSession(sessionId) {
+        if (store.sessions.some(s => s.id === sessionId)) {
+          store.activeSessionId = sessionId;
+          saveStoreToLocal();
+        }
+        setPanelOpen(true);
+        setHistoryView(false);
+      },
+      deleteSession(sessionId) {
+        deleteSessionById(sessionId);
+      },
+      getSessions() {
+        return store.sessions.filter(s => s.messages.length > 0);
+      },
+      subscribe(cb) {
+        if (typeof cb === 'function') sessionSubscribers.add(cb);
+        return () => sessionSubscribers.delete(cb);
+      }
+    };
+
+    updateRoleUI();
     renderMessages();
   })();
 });

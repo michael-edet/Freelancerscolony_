@@ -1565,6 +1565,9 @@
   };
 
   function getCart() {
+    if (window.FC_STORE && typeof window.FC_STORE.getCart === 'function') {
+      return window.FC_STORE.getCart();
+    }
     try {
       return JSON.parse(localStorage.getItem('fc_cart') || '[]');
     } catch {
@@ -1573,6 +1576,10 @@
   }
 
   function saveCart(cart) {
+    if (window.FC_STORE && typeof window.FC_STORE.saveCart === 'function') {
+      window.FC_STORE.saveCart(cart);
+      return;
+    }
     try {
       localStorage.setItem('fc_cart', JSON.stringify(cart));
     } catch {
@@ -1640,19 +1647,25 @@
       const rows = cart
         .map((item, idx) => {
           const num = parseFloat(String(item.price || '0').replace(/[^0-9.]/g, '')) || 0;
-          total += num * (item.qty || 1);
+          const qty = Math.max(1, Number(item.qty) || 1);
+          total += num * qty;
           return `
-            <div class="tool-card" style="align-items: center; justify-content: space-between; margin: 15px 0;">
+            <div class="tool-card cart-item-row" style="align-items: center; justify-content: space-between; margin: 15px 0;">
               <div class="tool-info">
                 <h3 style="margin-top: 0;">${item.title}</h3>
                 <div class="tool-meta">
                   <span class="tool-price">${item.price}</span>
-                  <span>Qty: ${item.qty || 1}</span>
+                  <span>Subtotal: $${(num * qty).toFixed(2)}</span>
                 </div>
               </div>
-              <div style="display:flex; gap:10px; align-items:center;">
+              <div class="cart-row-controls" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <div class="cart-qty-control" role="group" aria-label="Quantity for ${item.title}">
+                  <button type="button" class="cart-qty-btn dec-cart-item" data-id="${item.id}" aria-label="Decrease quantity">-</button>
+                  <span class="cart-qty-value">${qty}</span>
+                  <button type="button" class="cart-qty-btn inc-cart-item" data-id="${item.id}" aria-label="Increase quantity">+</button>
+                </div>
                 <a href="detail.html?type=product&id=${encodeURIComponent(item.id)}" class="btn btn-small btn-outline">View</a>
-                <button type="button" class="btn btn-small remove-cart-item" data-index="${idx}">Remove</button>
+                <button type="button" class="btn btn-small remove-cart-item" data-index="${idx}" data-id="${item.id}">Remove</button>
               </div>
             </div>`;
         })
@@ -1673,11 +1686,32 @@
         <div id="cartActionNotice"></div>
       `;
 
+      articleBody.querySelectorAll('.inc-cart-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          if (window.FC_STORE) window.FC_STORE.updateQty(id, 1);
+          renderCartPage();
+        });
+      });
+
+      articleBody.querySelectorAll('.dec-cart-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          if (window.FC_STORE) window.FC_STORE.updateQty(id, -1);
+          renderCartPage();
+        });
+      });
+
       articleBody.querySelectorAll('.remove-cart-item').forEach((btn) => {
         btn.addEventListener('click', () => {
+          const itemId = btn.getAttribute('data-id');
           const idx = Number(btn.getAttribute('data-index'));
-          const updated = getCart().filter((_, i) => i !== idx);
-          saveCart(updated);
+          if (window.FC_STORE && itemId) {
+            window.FC_STORE.removeItem(itemId);
+          } else {
+            const updated = getCart().filter((_, i) => i !== idx);
+            saveCart(updated);
+          }
           renderCartPage();
         });
       });
@@ -2091,6 +2125,13 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     renderDetail();
+
+    window.addEventListener('fc-cart-updated', () => {
+      const { type } = parseParams();
+      if (type === 'cart') {
+        renderCartPage();
+      }
+    });
 
     // Comment form handling
     const commentForm = document.getElementById('detailCommentForm');

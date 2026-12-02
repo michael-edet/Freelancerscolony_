@@ -684,9 +684,11 @@
         // Store Page Specific JavaScript
         document.addEventListener('DOMContentLoaded', function() {
             function getCart() {
+                if (window.FC_STORE) return window.FC_STORE.getCart();
                 try { return JSON.parse(localStorage.getItem('fc_cart') || '[]'); } catch { return []; }
             }
             function saveCart(cart) {
+                if (window.FC_STORE) { window.FC_STORE.saveCart(cart); return; }
                 try { localStorage.setItem('fc_cart', JSON.stringify(cart)); } catch {}
                 const totalQty = cart.reduce((s, i) => s + (i.qty || 1), 0);
                 document.querySelectorAll('.cart-count').forEach(el => { el.textContent = String(totalQty); });
@@ -702,12 +704,18 @@
                     const id = this.getAttribute('data-id') || 'freelance-business-blueprint';
                     const title = card.querySelector('h3').textContent.trim();
                     const price = card.querySelector('.current-price').textContent.trim();
+                    const imgEl = card.querySelector('.product-image img');
+                    const image = imgEl ? imgEl.getAttribute('src') : '';
 
-                    const cart = getCart();
-                    const existing = cart.find(c => c.id === id);
-                    if (existing) { existing.qty = (existing.qty || 1) + 1; }
-                    else { cart.push({ id, title, price, qty: 1 }); }
-                    saveCart(cart);
+                    if (window.FC_STORE) {
+                        window.FC_STORE.addToCart({ id, title, price, image, qty: 1 });
+                    } else {
+                        const cart = getCart();
+                        const existing = cart.find(c => c.id === id);
+                        if (existing) { existing.qty = (existing.qty || 1) + 1; }
+                        else { cart.push({ id, title, price, image, qty: 1 }); }
+                        saveCart(cart);
+                    }
 
                     this.innerHTML = '<i class="fas fa-check"></i> Added';
                     this.classList.add('added');
