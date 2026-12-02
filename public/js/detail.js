@@ -1617,6 +1617,10 @@
     document.getElementById('detailTitle').textContent = 'Your Digital Store Cart';
     document.getElementById('detailLead').textContent = 'Review your selected digital products, bundles, and courses below.';
     document.getElementById('detailFeaturedWrap').style.display = 'none';
+    const sharingSection = document.getElementById('detailSharingSection');
+    if (sharingSection) sharingSection.style.display = 'none';
+    const tagsEl = document.getElementById('detailTags');
+    if (tagsEl) tagsEl.innerHTML = '';
 
     const articleBody = document.getElementById('detailBody');
     const cart = getCart();
@@ -1965,11 +1969,124 @@
     const tagsEl = document.getElementById('detailTags');
     tagsEl.innerHTML = `<span>Tags:</span>` + (item.tags || [cfg.badge]).map((t) => `<a href="${cfg.backUrl}">${t}</a>`).join('');
 
+    // Social sharing bar
+    setupDetailSharing(item);
+
     // Author card
     document.getElementById('authorBioName').textContent = AUTHOR.name;
     document.getElementById('authorBioText').textContent = AUTHOR.bio;
 
     renderRelated(resolvedType, key);
+  }
+
+  function copyShareText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', 'true');
+        helper.style.position = 'fixed';
+        helper.style.left = '-9999px';
+        document.body.appendChild(helper);
+        helper.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(helper);
+        if (ok) resolve();
+        else reject(new Error('Clipboard copy unsupported'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function setupDetailSharing(item) {
+    const sharingSection = document.getElementById('detailSharingSection');
+    const linksContainer = document.getElementById('detailShareLinks');
+    const feedbackEl = document.getElementById('detailShareFeedback');
+    if (!sharingSection || !linksContainer) return;
+
+    sharingSection.style.display = '';
+    const shareUrl = window.location.href;
+    const shareTitle = `${item.title} | Freelancer's Colony`;
+    const shareSummary = item.lead ? `${item.title} — ${item.lead}` : item.title;
+
+    const encodedUrl = encodeURIComponent(shareUrl);
+    const encodedTitle = encodeURIComponent(shareTitle);
+    const encodedSummary = encodeURIComponent(shareSummary);
+
+    const shareUrls = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      twitter: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+      whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareTitle} ${shareUrl}`)}`,
+      telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
+      reddit: `https://www.reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`,
+      pinterest: `https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedSummary}`,
+      email: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(`${shareSummary}\n\nRead full details: ${shareUrl}`)}`
+    };
+
+    const setShareFeedback = (msg) => {
+      if (!feedbackEl) return;
+      feedbackEl.textContent = msg;
+      feedbackEl.classList.add('visible');
+    };
+
+    Object.entries(shareUrls).forEach(([platform, href]) => {
+      const anchor = linksContainer.querySelector(`[data-platform="${platform}"]`);
+      if (anchor) anchor.setAttribute('href', href);
+    });
+
+    const instagramLink = linksContainer.querySelector('[data-platform="instagram"]');
+    if (instagramLink) {
+      instagramLink.onclick = () => {
+        copyShareText(`${shareTitle}\n${shareUrl}`)
+          .then(() => setShareFeedback('Post link copied! Paste it into your Instagram caption, Story link, or Bio.'))
+          .catch(() => setShareFeedback('Opening Instagram — copy the page link from your browser bar to share.'));
+      };
+    }
+
+    const youtubeLink = linksContainer.querySelector('[data-platform="youtube"]');
+    if (youtubeLink) {
+      youtubeLink.onclick = () => {
+        copyShareText(`${shareTitle}\n${shareUrl}`)
+          .then(() => setShareFeedback('Post link copied! Paste it into your YouTube Community post or video description.'))
+          .catch(() => setShareFeedback('Opening YouTube — copy the page link from your browser bar to share.'));
+      };
+    }
+
+    const copyBtn = document.getElementById('copyShareLinkBtn');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        copyShareText(shareUrl)
+          .then(() => setShareFeedback('Post link copied to clipboard!'))
+          .catch(() => setShareFeedback('Could not access clipboard automatically. Please copy the URL from your address bar.'));
+      };
+    }
+
+    const nativeBtn = document.getElementById('nativeShareBtn');
+    if (nativeBtn) {
+      nativeBtn.onclick = async () => {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({
+              title: shareTitle,
+              text: shareSummary,
+              url: shareUrl
+            });
+            setShareFeedback('Thanks for sharing this post!');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        copyShareText(shareUrl)
+          .then(() => setShareFeedback('Link copied! Share it anywhere you connect with freelancers.'))
+          .catch(() => setShareFeedback('Copy the URL from your browser address bar to share anywhere.'));
+      };
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

@@ -707,4 +707,386 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   })();
+
+  // Global Multi-Turn Gemini Chatbot Assistant
+  (function initGeminiChatbot() {
+    if (document.getElementById('fcChatbotRoot')) return;
+
+    const STORAGE_KEY = 'fc_chat_state_v1';
+    const ROLE_OPTIONS = [
+      { id: 'assistant', label: 'Colony Guide', hint: 'Site navigation, resources & workflows' },
+      { id: 'strategist', label: 'Freelance Strategist', hint: 'Pricing, client pitches & scope advice' },
+      { id: 'quick', label: 'Quick Helper', hint: 'Fast, bite-sized answers & checklists' },
+      { id: 'coach', label: 'Learning & Content Coach', hint: 'Coding lessons, tutorials & creator scripts' }
+    ];
+
+    const STARTER_PROMPTS = [
+      'How should I price a freelance web project?',
+      'Which templates or courses fit a mobile freelancer?',
+      'Help me draft a cold client outreach message'
+    ];
+
+    let state = {
+      role: 'assistant',
+      messages: []
+    };
+
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (typeof saved.role === 'string' && ROLE_OPTIONS.some(r => r.id === saved.role)) {
+          state.role = saved.role;
+        }
+        if (Array.isArray(saved.messages)) {
+          state.messages = saved.messages
+            .filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string' && m.text.trim())
+            .slice(-30);
+        }
+      }
+    } catch {
+      // ignore storage read errors
+    }
+
+    function saveState() {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+          role: state.role,
+          messages: state.messages.slice(-30)
+        }));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    const root = document.createElement('div');
+    root.id = 'fcChatbotRoot';
+    root.className = 'fc-chatbot-root';
+
+    const fab = document.createElement('button');
+    fab.type = 'button';
+    fab.id = 'fcChatbotFab';
+    fab.className = 'fc-chatbot-fab';
+    fab.setAttribute('aria-label', 'Open Freelancer Colony AI Chat');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.innerHTML = '<i class="fas fa-comments" aria-hidden="true"></i>';
+
+    const panel = document.createElement('section');
+    panel.id = 'fcChatbotPanel';
+    panel.className = 'fc-chatbot-panel';
+    panel.setAttribute('aria-label', 'Freelancer Colony Assistant');
+    panel.setAttribute('aria-hidden', 'true');
+
+    const header = document.createElement('div');
+    header.className = 'fc-chatbot-header';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'fc-chatbot-title-wrap';
+    titleWrap.innerHTML = '<span class="fc-chatbot-avatar"><i class="fas fa-sparkles" aria-hidden="true"></i></span>';
+
+    const titleText = document.createElement('div');
+    const titleH = document.createElement('h3');
+    titleH.textContent = "Colony Assistant";
+    const roleSubtitle = document.createElement('p');
+    roleSubtitle.id = 'fcChatRoleSubtitle';
+    titleText.appendChild(titleH);
+    titleText.appendChild(roleSubtitle);
+    titleWrap.appendChild(titleText);
+
+    const headerActions = document.createElement('div');
+    headerActions.className = 'fc-chatbot-header-actions';
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'fc-chatbot-icon-btn';
+    clearBtn.title = 'Start new chat';
+    clearBtn.setAttribute('aria-label', 'Start new chat');
+    clearBtn.innerHTML = '<i class="fas fa-rotate-left" aria-hidden="true"></i>';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'fc-chatbot-icon-btn';
+    closeBtn.title = 'Close chat';
+    closeBtn.setAttribute('aria-label', 'Close chat');
+    closeBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+
+    headerActions.appendChild(clearBtn);
+    headerActions.appendChild(closeBtn);
+    header.appendChild(titleWrap);
+    header.appendChild(headerActions);
+
+    const roleBar = document.createElement('div');
+    roleBar.className = 'fc-chatbot-role-bar';
+    const roleLabel = document.createElement('label');
+    roleLabel.setAttribute('for', 'fcChatRoleSelect');
+    roleLabel.textContent = 'Role:';
+    const roleSelect = document.createElement('select');
+    roleSelect.id = 'fcChatRoleSelect';
+    ROLE_OPTIONS.forEach(opt => {
+      const option = document.createElement('option');
+      option.value = opt.id;
+      option.textContent = opt.label;
+      if (opt.id === state.role) option.selected = true;
+      roleSelect.appendChild(option);
+    });
+    roleBar.appendChild(roleLabel);
+    roleBar.appendChild(roleSelect);
+
+    const messagesWrap = document.createElement('div');
+    messagesWrap.id = 'fcChatbotMessages';
+    messagesWrap.className = 'fc-chatbot-messages';
+    messagesWrap.setAttribute('role', 'log');
+    messagesWrap.setAttribute('aria-live', 'polite');
+
+    const errorBanner = document.createElement('div');
+    errorBanner.id = 'fcChatbotError';
+    errorBanner.className = 'fc-chatbot-error';
+    errorBanner.setAttribute('role', 'alert');
+
+    const form = document.createElement('form');
+    form.id = 'fcChatbotForm';
+    form.className = 'fc-chatbot-form';
+
+    const input = document.createElement('textarea');
+    input.id = 'fcChatbotInput';
+    input.rows = 1;
+    input.maxLength = 4000;
+    input.placeholder = 'Ask about pricing, templates, courses, or coding...';
+    input.setAttribute('aria-label', 'Message Freelancer Colony Assistant');
+
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'submit';
+    sendBtn.id = 'fcChatbotSendBtn';
+    sendBtn.className = 'fc-chatbot-send';
+    sendBtn.setAttribute('aria-label', 'Send message');
+    sendBtn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i>';
+
+    form.appendChild(input);
+    form.appendChild(sendBtn);
+
+    panel.appendChild(header);
+    panel.appendChild(roleBar);
+    panel.appendChild(messagesWrap);
+    panel.appendChild(errorBanner);
+    panel.appendChild(form);
+
+    root.appendChild(panel);
+    root.appendChild(fab);
+    document.body.appendChild(root);
+
+    let isLoading = false;
+
+    function updateRoleSubtitle() {
+      const current = ROLE_OPTIONS.find(r => r.id === state.role) || ROLE_OPTIONS[0];
+      roleSubtitle.textContent = current.hint;
+    }
+
+    function appendFormattedText(container, text) {
+      const blocks = String(text || '').split(/\n{2,}/);
+      blocks.forEach((block, blockIdx) => {
+        const lines = block.split('\n');
+        const allBullets = lines.every(line => /^\s*[-*•]\s+/.test(line));
+        if (allBullets && lines.length > 0) {
+          const ul = document.createElement('ul');
+          lines.forEach(line => {
+            const li = document.createElement('li');
+            li.textContent = line.replace(/^\s*[-*•]\s+/, '');
+            ul.appendChild(li);
+          });
+          container.appendChild(ul);
+        } else {
+          const p = document.createElement('p');
+          lines.forEach((line, i) => {
+            if (i > 0) p.appendChild(document.createElement('br'));
+            p.appendChild(document.createTextNode(line));
+          });
+          container.appendChild(p);
+        }
+        if (blockIdx === blocks.length - 1) return;
+      });
+    }
+
+    function renderMessages() {
+      messagesWrap.innerHTML = '';
+
+      if (!state.messages.length && !isLoading) {
+        const welcome = document.createElement('div');
+        welcome.className = 'fc-chatbot-welcome';
+
+        const intro = document.createElement('p');
+        intro.textContent = "Hi! Choose a role above and ask anything about freelancing, pricing, digital kits, courses, or content creation.";
+        welcome.appendChild(intro);
+
+        const starters = document.createElement('div');
+        starters.className = 'fc-chatbot-starters';
+        STARTER_PROMPTS.forEach(promptText => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fc-chatbot-starter';
+          btn.textContent = promptText;
+          btn.addEventListener('click', () => {
+            sendChatMessage(promptText);
+          });
+          starters.appendChild(btn);
+        });
+        welcome.appendChild(starters);
+        messagesWrap.appendChild(welcome);
+        return;
+      }
+
+      state.messages.forEach(msg => {
+        const row = document.createElement('div');
+        row.className = 'fc-chatbot-msg ' + (msg.role === 'user' ? 'user' : 'model');
+
+        const bubble = document.createElement('div');
+        bubble.className = 'fc-chatbot-bubble';
+        appendFormattedText(bubble, msg.text);
+
+        if (msg.role === 'model' && msg.roleLabel) {
+          const badge = document.createElement('span');
+          badge.className = 'fc-chatbot-msg-role';
+          badge.textContent = msg.roleLabel;
+          row.appendChild(badge);
+        }
+
+        row.appendChild(bubble);
+        messagesWrap.appendChild(row);
+      });
+
+      if (isLoading) {
+        const loadingRow = document.createElement('div');
+        loadingRow.className = 'fc-chatbot-msg model';
+        const bubble = document.createElement('div');
+        bubble.className = 'fc-chatbot-bubble fc-chatbot-typing';
+        bubble.innerHTML = '<span></span><span></span><span></span>';
+        loadingRow.appendChild(bubble);
+        messagesWrap.appendChild(loadingRow);
+      }
+
+      messagesWrap.scrollTop = messagesWrap.scrollHeight;
+    }
+
+    function showChatError(msg) {
+      if (!msg) {
+        errorBanner.textContent = '';
+        errorBanner.classList.remove('visible');
+      } else {
+        errorBanner.textContent = msg;
+        errorBanner.classList.add('visible');
+      }
+    }
+
+    function setPanelOpen(open) {
+      panel.classList.toggle('open', open);
+      panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      fab.classList.toggle('open', open);
+      fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+
+    async function sendChatMessage(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text || isLoading) return;
+
+      showChatError('');
+      const historyToSend = state.messages.map(m => ({ role: m.role, text: m.text }));
+      state.messages.push({ role: 'user', text });
+      saveState();
+
+      input.value = '';
+      input.style.height = 'auto';
+      isLoading = true;
+      sendBtn.disabled = true;
+      renderMessages();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: historyToSend,
+            role: state.role,
+            pageContext: {
+              title: document.title,
+              path: window.location.pathname
+            }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Request failed (${res.status}).`);
+        }
+        if (!data.reply) {
+          throw new Error('The assistant returned an empty reply.');
+        }
+
+        state.messages.push({
+          role: 'model',
+          text: data.reply,
+          roleLabel: data.roleLabel || 'Colony Assistant'
+        });
+        saveState();
+      } catch (err) {
+        state.messages.pop();
+        saveState();
+        input.value = text;
+        showChatError(err && err.message ? err.message : 'Unable to reach the assistant right now.');
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+        renderMessages();
+      }
+    }
+
+    fab.addEventListener('click', () => {
+      setPanelOpen(!panel.classList.contains('open'));
+    });
+
+    closeBtn.addEventListener('click', () => {
+      setPanelOpen(false);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (isLoading) return;
+      state.messages = [];
+      saveState();
+      showChatError('');
+      renderMessages();
+    });
+
+    roleSelect.addEventListener('change', () => {
+      state.role = roleSelect.value;
+      saveState();
+      updateRoleSubtitle();
+    });
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendChatMessage(input.value);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && panel.classList.contains('open')) {
+        setPanelOpen(false);
+      }
+    });
+
+    updateRoleSubtitle();
+    renderMessages();
+  })();
 });

@@ -87,9 +87,23 @@
 
                     <div class="post-footer">
                         <div class="tags" id="detailTags"></div>
-                        <div class="sharing">
-                            <span>Need Help?</span>
-                            <a href="contact.html" class="btn btn-small">Contact Support</a>
+                        <div class="sharing" id="detailSharingSection">
+                            <span class="sharing-label"><i class="fas fa-share-nodes orange-text"></i> Share this post:</span>
+                            <div class="share-buttons" id="detailShareLinks" aria-label="Share this post on social media">
+                                <a href="#" class="social-share facebook" data-platform="facebook" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook" title="Share on Facebook"><i class="fab fa-facebook-f"></i></a>
+                                <a href="#" class="social-share twitter" data-platform="twitter" target="_blank" rel="noopener noreferrer" aria-label="Share on Twitter / X" title="Share on Twitter / X"><i class="fab fa-twitter"></i></a>
+                                <a href="#" class="social-share linkedin" data-platform="linkedin" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn" title="Share on LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                                <a href="https://www.instagram.com/" class="social-share instagram" data-platform="instagram" target="_blank" rel="noopener noreferrer" aria-label="Copy link and share on Instagram" title="Copy link & open Instagram"><i class="fab fa-instagram"></i></a>
+                                <a href="https://www.youtube.com/" class="social-share youtube" data-platform="youtube" target="_blank" rel="noopener noreferrer" aria-label="Copy link and share on YouTube" title="Copy link & open YouTube"><i class="fab fa-youtube"></i></a>
+                                <a href="#" class="social-share whatsapp" data-platform="whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp" title="Share on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                                <a href="#" class="social-share telegram" data-platform="telegram" target="_blank" rel="noopener noreferrer" aria-label="Share on Telegram" title="Share on Telegram"><i class="fab fa-telegram-plane"></i></a>
+                                <a href="#" class="social-share reddit" data-platform="reddit" target="_blank" rel="noopener noreferrer" aria-label="Share on Reddit" title="Share on Reddit"><i class="fab fa-reddit-alien"></i></a>
+                                <a href="#" class="social-share pinterest" data-platform="pinterest" target="_blank" rel="noopener noreferrer" aria-label="Share on Pinterest" title="Share on Pinterest"><i class="fab fa-pinterest-p"></i></a>
+                                <a href="#" class="social-share email" data-platform="email" aria-label="Share via Email" title="Share via Email"><i class="fas fa-envelope"></i></a>
+                                <button type="button" class="social-share copy-link" id="copyShareLinkBtn" aria-label="Copy post link" title="Copy post link"><i class="fas fa-link"></i></button>
+                                <button type="button" class="social-share native-share" id="nativeShareBtn" aria-label="More share options" title="More share options"><i class="fas fa-share-alt"></i></button>
+                            </div>
+                            <p class="share-feedback" id="detailShareFeedback" aria-live="polite"></p>
                         </div>
                     </div>
                 </article>
