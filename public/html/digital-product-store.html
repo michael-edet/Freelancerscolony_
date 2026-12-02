@@ -70,6 +70,45 @@
             font-size: 0.8rem;
             font-weight: bold;
         }
+
+        .store-hero .hero-content {
+            padding-right: 0;
+        }
+
+        .store-hero .search-box {
+            margin: 0 auto 28px;
+        }
+
+        .store-hero .search-box input {
+            color: var(--primary-color);
+            background-color: var(--white-color);
+            outline: none;
+        }
+
+        .store-search-status {
+            display: none;
+            background-color: var(--light-gray);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            padding: 18px 0;
+        }
+
+        .store-search-status.active {
+            display: block;
+        }
+
+        .store-search-status .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .store-search-status p {
+            margin: 0;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
     </style>
 </head>
 <body>
@@ -123,6 +162,10 @@
                 <div class="hero-content">
                     <h1>Freelancer <span class="orange-text">Digital Store</span></h1>
                     <p>Premium digital products to elevate your freelancing business</p>
+                    <form class="search-box" id="storeSearchForm" role="search">
+                        <input type="text" id="storeSearchInput" placeholder="Search for any product..." aria-label="Search digital products">
+                        <button type="submit" id="storeSearchBtn" class="btn" aria-label="Search products"><i class="fas fa-search"></i></button>
+                    </form>
                     <div class="hero-buttons">
                         <a href="#featured" class="btn">Featured Products</a>
                         <a href="#categories" class="btn btn-outline">Browse Categories</a>
@@ -130,6 +173,13 @@
                 </div>
             </div>
         </section>
+
+        <div id="storeSearchStatus" class="store-search-status" aria-live="polite">
+            <div class="container">
+                <p id="storeSearchMessage"></p>
+                <button type="button" id="clearStoreSearch" class="btn btn-small btn-outline">Clear Search</button>
+            </div>
+        </div>
 
         <!-- Featured Products -->
         <section id="featured" class="featured-products">
@@ -688,6 +738,96 @@
                     else if (this.value === 'price-high') cards.sort((a, b) => getPrice(b) - getPrice(a));
                     cards.forEach(c => allProductsGrid.appendChild(c));
                 });
+            }
+
+            // Store Hero Product Search
+            const searchForm = document.getElementById('storeSearchForm');
+            const searchInput = document.getElementById('storeSearchInput');
+            const searchStatus = document.getElementById('storeSearchStatus');
+            const searchMessage = document.getElementById('storeSearchMessage');
+            const clearSearchBtn = document.getElementById('clearStoreSearch');
+            const featuredSection = document.getElementById('featured');
+            const categoriesSection = document.getElementById('categories');
+            const allProductsSection = document.getElementById('all-products');
+
+            function filterStoreProducts(shouldScroll) {
+                const rawQuery = searchInput ? searchInput.value.trim() : '';
+                const query = rawQuery.toLowerCase();
+                const allCards = Array.from(document.querySelectorAll('.featured-products .product-card, .all-products .product-card'));
+                let totalMatches = 0;
+                let featuredMatches = 0;
+                let allProductsMatches = 0;
+
+                allCards.forEach(card => {
+                    const title = (card.querySelector('h3')?.textContent || '').toLowerCase();
+                    const desc = (card.querySelector('p')?.textContent || '').toLowerCase();
+                    const badge = (card.querySelector('.product-badge')?.textContent || '').toLowerCase();
+                    const dataId = (card.querySelector('.add-to-cart')?.getAttribute('data-id') || '').toLowerCase();
+                    const isMatch = !query || title.includes(query) || desc.includes(query) || badge.includes(query) || dataId.includes(query);
+
+                    card.style.display = isMatch ? '' : 'none';
+                    if (isMatch) {
+                        totalMatches += 1;
+                        if (featuredSection && featuredSection.contains(card)) featuredMatches += 1;
+                        if (allProductsSection && allProductsSection.contains(card)) allProductsMatches += 1;
+                    }
+                });
+
+                if (query) {
+                    if (featuredSection) featuredSection.style.display = featuredMatches > 0 ? '' : 'none';
+                    if (allProductsSection) allProductsSection.style.display = allProductsMatches > 0 ? '' : 'none';
+                    if (categoriesSection) categoriesSection.style.display = 'none';
+                    if (searchStatus && searchMessage) {
+                        searchStatus.classList.add('active');
+                        searchMessage.textContent = totalMatches > 0
+                            ? `Showing ${totalMatches} product${totalMatches === 1 ? '' : 's'} matching "${rawQuery}".`
+                            : `No products found matching "${rawQuery}". Try another keyword or clear your search.`;
+                    }
+                    if (shouldScroll) {
+                        const scrollTarget = (featuredMatches > 0 ? featuredSection : null)
+                            || (allProductsMatches > 0 ? allProductsSection : null)
+                            || searchStatus;
+                        if (scrollTarget) {
+                            window.scrollTo({
+                                top: Math.max(0, scrollTarget.offsetTop - 85),
+                                behavior: 'smooth'
+                            });
+                        }
+                    }
+                } else {
+                    if (featuredSection) featuredSection.style.display = '';
+                    if (allProductsSection) allProductsSection.style.display = '';
+                    if (categoriesSection) categoriesSection.style.display = '';
+                    if (searchStatus) searchStatus.classList.remove('active');
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    filterStoreProducts(false);
+                });
+            }
+
+            if (searchForm) {
+                searchForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    filterStoreProducts(true);
+                });
+            }
+
+            if (clearSearchBtn && searchInput) {
+                clearSearchBtn.addEventListener('click', function() {
+                    searchInput.value = '';
+                    filterStoreProducts(false);
+                    searchInput.focus();
+                });
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const initialQuery = urlParams.get('q');
+            if (initialQuery && searchInput) {
+                searchInput.value = initialQuery;
+                filterStoreProducts(false);
             }
         });
     </script>
