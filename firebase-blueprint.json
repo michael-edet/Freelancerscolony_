@@ -164,6 +164,130 @@
         }
       },
       "required": ["uid", "sessionId", "title", "role", "messages", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Interactive member community post with optional picture, audio, video, and document attachments.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorHeadline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["discussion", "showcase", "opportunity", "resource", "audio", "question"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Up to 8 metadata references for uploaded pictures, audio tracks, videos, or documents."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 topic tags."
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "Up to 500 member UIDs who liked this post."
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "sharesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "authorUid", "authorName", "visibility", "category", "title", "body", "attachments", "tags", "likedBy", "likesCount", "commentsCount", "sharesCount", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Comment reply on a community post.",
+      "type": "object",
+      "properties": {
+        "commentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["commentId", "postId", "authorUid", "authorName", "visibility", "text", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -182,6 +306,14 @@
     "/users/{userId}/chatSessions/{sessionId}": {
       "schema": { "$ref": "#/entities/ChatSession" },
       "description": "Persistent chatbot session history scoped per user."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community feed posts with rich media/document attachment metadata."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Comments scoped to a parent community post."
     }
   }
 }

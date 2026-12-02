@@ -603,9 +603,427 @@ onAuthStateChanged(auth, async (user) => {
   window.dispatchEvent(new CustomEvent('fc-auth-changed', { detail: { user: summary } }));
 });
 
+const VALID_CATEGORIES = new Set(['discussion', 'showcase', 'opportunity', 'resource', 'audio', 'question']);
+const VALID_ATTACHMENT_KINDS = new Set(['image', 'audio', 'video', 'document']);
+
+export interface CommunityAttachment {
+  id: string;
+  name: string;
+  url: string;
+  mimeType: string;
+  kind: 'image' | 'audio' | 'video' | 'document';
+  size: number;
+}
+
+export interface CommunityPostRecord {
+  id: string;
+  authorUid: string;
+  authorName: string;
+  authorHeadline: string;
+  visibility: 'public';
+  category: 'discussion' | 'showcase' | 'opportunity' | 'resource' | 'audio' | 'question';
+  title: string;
+  body: string;
+  attachments: CommunityAttachment[];
+  tags: string[];
+  likedBy: string[];
+  likesCount: number;
+  commentsCount: number;
+  sharesCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CommunityCommentRecord {
+  id: string;
+  postId: string;
+  authorUid: string;
+  authorName: string;
+  visibility: 'public';
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+function sanitizeAttachments(rawAttachments: unknown): CommunityAttachment[] {
+  if (!Array.isArray(rawAttachments)) return [];
+  const out: CommunityAttachment[] = [];
+  for (const raw of rawAttachments.slice(0, 8)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    const id = sanitizeId(item.id, `att-${out.length + 1}`);
+    const name = String(item.name || '').trim().slice(0, 200);
+    const url = String(item.url || '').trim().slice(0, 600);
+    const mimeType = String(item.mimeType || 'application/octet-stream').trim().slice(0, 120);
+    const kind = typeof item.kind === 'string' && VALID_ATTACHMENT_KINDS.has(item.kind)
+      ? (item.kind as CommunityAttachment['kind'])
+      : 'document';
+    const size = Math.min(15728640, Math.max(0, Math.round(Number(item.size) || 0)));
+    if (!id || !name || !url) continue;
+    // Allow only safe relative /uploads paths or http(s) URLs (no data: or javascript: stored in Firestore)
+    if (!(url.startsWith('/uploads/') || url.startsWith('https://') || url.startsWith('http://'))) continue;
+    out.push({ id, name, url, mimeType, kind, size });
+  }
+  return out;
+}
+
+function sanitizeTags(rawTags: unknown): string[] {
+  if (!Array.isArray(rawTags)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const t of rawTags) {
+    const clean = String(t || '').replace(/^#/, '').trim().slice(0, 40);
+    if (clean && !seen.has(clean.toLowerCase())) {
+      seen.add(clean.toLowerCase());
+      out.push(clean);
+      if (out.length >= 8) break;
+    }
+  }
+  return out;
+}
+
+function toCommunityPostRecord(id: string, data: Record<string, unknown>): CommunityPostRecord {
+  const createdAtTs = data.createdAt as { toMillis?: () => number } | undefined;
+  const updatedAtTs = data.updatedAt as { toMillis?: () => number } | undefined;
+  const likedBy = Array.isArray(data.likedBy)
+    ? data.likedBy.filter((u): u is string => typeof u === 'string' && VALID_ID_REGEX.test(u)).slice(0, 500)
+    : [];
+  const category = typeof data.category === 'string' && VALID_CATEGORIES.has(data.category)
+    ? (data.category as CommunityPostRecord['category'])
+    : 'discussion';
+  return {
+    id,
+    authorUid: String(data.authorUid || ''),
+    authorName: String(data.authorName || 'Member').slice(0, 100),
+    authorHeadline: typeof data.authorHeadline === 'string' ? data.authorHeadline.slice(0, 160) : '',
+    visibility: 'public',
+    category,
+    title: String(data.title || '').slice(0, 180),
+    body: String(data.body || '').slice(0, 5000),
+    attachments: sanitizeAttachments(data.attachments),
+    tags: sanitizeTags(data.tags),
+    likedBy,
+    likesCount: typeof data.likesCount === 'number' ? Math.max(0, Math.round(data.likesCount)) : likedBy.length,
+    commentsCount: typeof data.commentsCount === 'number' ? Math.max(0, Math.round(data.commentsCount)) : 0,
+    sharesCount: typeof data.sharesCount === 'number' ? Math.max(0, Math.round(data.sharesCount)) : 0,
+    createdAt: createdAtTs && typeof createdAtTs.toMillis === 'function' ? createdAtTs.toMillis() : Date.now(),
+    updatedAt: updatedAtTs && typeof updatedAtTs.toMillis === 'function' ? updatedAtTs.toMillis() : Date.now()
+  };
+}
+
+async function listCommunityPosts(): Promise<CommunityPostRecord[]> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return [];
+
+  const pathStr = 'communityPosts';
+  try {
+    const q = query(collection(db, 'communityPosts'), where('visibility', '==', 'public'));
+    const snap = await getDocs(q);
+    const posts: CommunityPostRecord[] = [];
+    snap.forEach((docSnap) => {
+      const data = docSnap.data() as Record<string, unknown>;
+      posts.push(toCommunityPostRecord(sanitizeId(data.postId || docSnap.id), data));
+    });
+    posts.sort((a, b) => b.createdAt - a.createdAt);
+    return posts;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathStr);
+  }
+}
+
+async function createCommunityPost(payload: {
+  postId: string;
+  title: string;
+  body: string;
+  category: string;
+  authorHeadline?: string;
+  attachments?: CommunityAttachment[];
+  tags?: string[];
+}): Promise<CommunityPostRecord> {
+  const user = requireVerifiedCurrentUser();
+  await ensureUserDocuments(user);
+
+  const postId = sanitizeId(payload.postId, `post-${Date.now()}`);
+  const title = String(payload.title || '').trim().slice(0, 180);
+  const body = String(payload.body || '').trim().slice(0, 5000);
+  if (!title || !body) {
+    throw new Error('Post title and content are required.');
+  }
+  const category = VALID_CATEGORIES.has(payload.category)
+    ? (payload.category as CommunityPostRecord['category'])
+    : 'discussion';
+  const authorName = sanitizeDisplayName(user);
+  const authorHeadline = String(payload.authorHeadline || 'Community Member').trim().slice(0, 160);
+  const attachments = sanitizeAttachments(payload.attachments);
+  const tags = sanitizeTags(payload.tags);
+
+  const postPath = `communityPosts/${postId}`;
+  try {
+    await setDoc(doc(db, 'communityPosts', postId), {
+      postId,
+      authorUid: user.uid,
+      authorName,
+      authorHeadline,
+      visibility: 'public',
+      category,
+      title,
+      body,
+      attachments,
+      tags,
+      likedBy: [],
+      likesCount: 0,
+      commentsCount: 0,
+      sharesCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, postPath);
+  }
+
+  return {
+    id: postId,
+    authorUid: user.uid,
+    authorName,
+    authorHeadline,
+    visibility: 'public',
+    category,
+    title,
+    body,
+    attachments,
+    tags,
+    likedBy: [],
+    likesCount: 0,
+    commentsCount: 0,
+    sharesCount: 0,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+}
+
+async function updateCommunityPost(postId: string, updates: {
+  title: string;
+  body: string;
+  category: string;
+  attachments?: CommunityAttachment[];
+  tags?: string[];
+}): Promise<void> {
+  requireVerifiedCurrentUser();
+  const cleanId = sanitizeId(postId);
+  if (!cleanId) throw new Error('Invalid post ID.');
+  const title = String(updates.title || '').trim().slice(0, 180);
+  const body = String(updates.body || '').trim().slice(0, 5000);
+  if (!title || !body) throw new Error('Post title and content are required.');
+  const category = VALID_CATEGORIES.has(updates.category) ? updates.category : 'discussion';
+  const attachments = sanitizeAttachments(updates.attachments);
+  const tags = sanitizeTags(updates.tags);
+
+  const postPath = `communityPosts/${cleanId}`;
+  try {
+    await updateDoc(doc(db, 'communityPosts', cleanId), {
+      title,
+      body,
+      category,
+      attachments,
+      tags,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, postPath);
+  }
+}
+
+async function deleteCommunityPost(postId: string): Promise<void> {
+  requireVerifiedCurrentUser();
+  const cleanId = sanitizeId(postId);
+  if (!cleanId) return;
+  const postPath = `communityPosts/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'communityPosts', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, postPath);
+  }
+}
+
+async function toggleLikeCommunityPost(postId: string): Promise<{ likedBy: string[]; likesCount: number }> {
+  const user = requireVerifiedCurrentUser();
+  const cleanId = sanitizeId(postId);
+  if (!cleanId) throw new Error('Invalid post ID.');
+
+  const postPath = `communityPosts/${cleanId}`;
+  const postRef = doc(db, 'communityPosts', cleanId);
+  let snap;
+  try {
+    snap = await getDoc(postRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, postPath);
+  }
+
+  if (!snap || !snap.exists()) {
+    throw new Error('Post does not exist on cloud.');
+  }
+
+  const data = snap.data() as Record<string, unknown>;
+  const currentLikes = Array.isArray(data.likedBy)
+    ? data.likedBy.filter((u): u is string => typeof u === 'string' && VALID_ID_REGEX.test(u))
+    : [];
+  const existsIdx = currentLikes.indexOf(user.uid);
+  const nextLikes = existsIdx >= 0
+    ? currentLikes.filter((u) => u !== user.uid)
+    : [...currentLikes, user.uid].slice(0, 500);
+
+  try {
+    await updateDoc(postRef, {
+      likedBy: nextLikes,
+      likesCount: nextLikes.length,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, postPath);
+  }
+
+  return { likedBy: nextLikes, likesCount: nextLikes.length };
+}
+
+async function incrementShareCommunityPost(postId: string): Promise<number> {
+  requireVerifiedCurrentUser();
+  const cleanId = sanitizeId(postId);
+  if (!cleanId) return 0;
+
+  const postPath = `communityPosts/${cleanId}`;
+  const postRef = doc(db, 'communityPosts', cleanId);
+  let snap;
+  try {
+    snap = await getDoc(postRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, postPath);
+  }
+  if (!snap || !snap.exists()) return 0;
+
+  const data = snap.data() as Record<string, unknown>;
+  const currentShares = typeof data.sharesCount === 'number' ? Math.max(0, Math.round(data.sharesCount)) : 0;
+  const nextShares = Math.min(100000, currentShares + 1);
+  try {
+    await updateDoc(postRef, {
+      sharesCount: nextShares,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, postPath);
+  }
+  return nextShares;
+}
+
+async function listCommunityComments(postId: string): Promise<CommunityCommentRecord[]> {
+  const user = auth.currentUser;
+  const cleanPostId = sanitizeId(postId);
+  if (!user || !user.emailVerified || !cleanPostId) return [];
+
+  const pathStr = `communityPosts/${cleanPostId}/comments`;
+  try {
+    const q = query(
+      collection(db, 'communityPosts', cleanPostId, 'comments'),
+      where('visibility', '==', 'public')
+    );
+    const snap = await getDocs(q);
+    const out: CommunityCommentRecord[] = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() as Record<string, unknown>;
+      const createdAtTs = d.createdAt as { toMillis?: () => number } | undefined;
+      const updatedAtTs = d.updatedAt as { toMillis?: () => number } | undefined;
+      out.push({
+        id: sanitizeId(d.commentId || docSnap.id),
+        postId: cleanPostId,
+        authorUid: String(d.authorUid || ''),
+        authorName: String(d.authorName || 'Member').slice(0, 100),
+        visibility: 'public',
+        text: String(d.text || '').slice(0, 1500),
+        createdAt: createdAtTs && typeof createdAtTs.toMillis === 'function' ? createdAtTs.toMillis() : Date.now(),
+        updatedAt: updatedAtTs && typeof updatedAtTs.toMillis === 'function' ? updatedAtTs.toMillis() : Date.now()
+      });
+    });
+    out.sort((a, b) => a.createdAt - b.createdAt);
+    return out;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathStr);
+  }
+}
+
+async function addCommunityComment(postId: string, commentId: string, text: string): Promise<CommunityCommentRecord> {
+  const user = requireVerifiedCurrentUser();
+  const cleanPostId = sanitizeId(postId);
+  const cleanCommentId = sanitizeId(commentId, `c-${Date.now()}`);
+  const cleanText = String(text || '').trim().slice(0, 1500);
+  if (!cleanPostId || !cleanText) {
+    throw new Error('Comment text cannot be empty.');
+  }
+
+  const authorName = sanitizeDisplayName(user);
+  const commentPath = `communityPosts/${cleanPostId}/comments/${cleanCommentId}`;
+  try {
+    await setDoc(doc(db, 'communityPosts', cleanPostId, 'comments', cleanCommentId), {
+      commentId: cleanCommentId,
+      postId: cleanPostId,
+      authorUid: user.uid,
+      authorName,
+      visibility: 'public',
+      text: cleanText,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, commentPath);
+  }
+
+  // Update parent comments count
+  const postPath = `communityPosts/${cleanPostId}`;
+  try {
+    const postRef = doc(db, 'communityPosts', cleanPostId);
+    const postSnap = await getDoc(postRef);
+    if (postSnap.exists()) {
+      const prevCount = Number((postSnap.data() as Record<string, unknown>).commentsCount || 0);
+      await updateDoc(postRef, {
+        commentsCount: Math.min(5000, Math.max(0, Math.round(prevCount) + 1)),
+        updatedAt: serverTimestamp()
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, postPath);
+  }
+
+  return {
+    id: cleanCommentId,
+    postId: cleanPostId,
+    authorUid: user.uid,
+    authorName,
+    visibility: 'public',
+    text: cleanText,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+}
+
+async function deleteCommunityComment(postId: string, commentId: string): Promise<void> {
+  requireVerifiedCurrentUser();
+  const cleanPostId = sanitizeId(postId);
+  const cleanCommentId = sanitizeId(commentId);
+  if (!cleanPostId || !cleanCommentId) return;
+
+  const commentPath = `communityPosts/${cleanPostId}/comments/${cleanCommentId}`;
+  try {
+    await deleteDoc(doc(db, 'communityPosts', cleanPostId, 'comments', cleanCommentId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, commentPath);
+  }
+}
+
 const FC_FIREBASE = {
   isReady: () => authReady,
   getCurrentUser: () => toUserSummary(auth.currentUser),
+  getIdToken: async () => {
+    if (!auth.currentUser) return null;
+    return auth.currentUser.getIdToken();
+  },
   onAuthChange: (cb: (user: ReturnType<typeof toUserSummary>) => void) => {
     authListeners.add(cb);
     if (authReady) {
@@ -669,7 +1087,16 @@ const FC_FIREBASE = {
   syncCartToCloud,
   loadCloudChatSessions,
   syncChatSessionToCloud,
-  deleteCloudChatSession
+  deleteCloudChatSession,
+  listCommunityPosts,
+  createCommunityPost,
+  updateCommunityPost,
+  deleteCommunityPost,
+  toggleLikeCommunityPost,
+  incrementShareCommunityPost,
+  listCommunityComments,
+  addCommunityComment,
+  deleteCommunityComment
 };
 
 declare global {

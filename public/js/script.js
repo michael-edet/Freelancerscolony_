@@ -1527,29 +1527,331 @@ document.addEventListener('DOMContentLoaded', function() {
       renderMessages();
     }
 
-    function appendFormattedText(container, text) {
-      const blocks = String(text || '').split(/\n{2,}/);
-      blocks.forEach((block, blockIdx) => {
-        const lines = block.split('\n');
-        const allBullets = lines.every(line => /^\s*[-*•]\s+/.test(line));
-        if (allBullets && lines.length > 0) {
-          const ul = document.createElement('ul');
-          lines.forEach(line => {
-            const li = document.createElement('li');
-            li.textContent = line.replace(/^\s*[-*•]\s+/, '');
-            ul.appendChild(li);
-          });
-          container.appendChild(ul);
-        } else {
-          const p = document.createElement('p');
-          lines.forEach((line, i) => {
-            if (i > 0) p.appendChild(document.createElement('br'));
-            p.appendChild(document.createTextNode(line));
-          });
-          container.appendChild(p);
+    function isSafeChatLink(url) {
+      const trimmed = String(url || '').trim();
+      if (!trimmed) return false;
+      const lower = trimmed.toLowerCase();
+      if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) {
+        return false;
+      }
+      return /^(https?:\/\/[^\s]+|\/[^\s]*|\.?\.?\/[a-zA-Z0-9_\-./]+(\?[a-zA-Z0-9_\-=&%]+)?|[a-zA-Z0-9_\-]+\.html(\?[a-zA-Z0-9_\-=&%]+)?)$/i.test(trimmed);
+    }
+
+    function appendInlineMarkdown(parent, rawText) {
+      const str = String(rawText || '');
+      const pattern = /(\*\*[^*]+?\*\*|`[^`]+?`|\[[^\]]+?\]\([^)]+?\)|\*[^*\s][^*]*?\*)/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = pattern.exec(str)) !== null) {
+        if (match.index > lastIndex) {
+          parent.appendChild(document.createTextNode(str.slice(lastIndex, match.index)));
         }
-        if (blockIdx === blocks.length - 1) return;
-      });
+        const token = match[0];
+        if (token.startsWith('**') && token.endsWith('**')) {
+          const strong = document.createElement('strong');
+          strong.textContent = token.slice(2, -2);
+          parent.appendChild(strong);
+        } else if (token.startsWith('`') && token.endsWith('`')) {
+          const code = document.createElement('code');
+          code.className = 'fc-md-inlinecode';
+          code.textContent = token.slice(1, -1);
+          parent.appendChild(code);
+        } else if (token.startsWith('[') && token.includes('](') && token.endsWith(')')) {
+          const splitIdx = token.indexOf('](');
+          const label = token.slice(1, splitIdx);
+          const href = token.slice(splitIdx + 2, -1).trim();
+          if (isSafeChatLink(href)) {
+            const a = document.createElement('a');
+            a.className = 'fc-md-link';
+            a.href = href;
+            a.textContent = label;
+            if (/^https?:\/\//i.test(href)) {
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+            }
+            parent.appendChild(a);
+          } else {
+            parent.appendChild(document.createTextNode(label));
+          }
+        } else if (token.startsWith('*') && token.endsWith('*')) {
+          const em = document.createElement('em');
+          em.textContent = token.slice(1, -1);
+          parent.appendChild(em);
+        } else {
+          parent.appendChild(document.createTextNode(token));
+        }
+        lastIndex = pattern.lastIndex;
+      }
+
+      if (lastIndex < str.length) {
+        parent.appendChild(document.createTextNode(str.slice(lastIndex)));
+      }
+    }
+
+    function copyTextToClipboard(text, btnEl, defaultHtml) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        if (!btnEl) return;
+        btnEl.classList.add('copied');
+        btnEl.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i><span>Copied</span>';
+        setTimeout(() => {
+          btnEl.classList.remove('copied');
+          btnEl.innerHTML = defaultHtml;
+        }, 1600);
+      }).catch(() => {});
+    }
+
+    function parsePipeCells(rowLine) {
+      return rowLine
+        .trim()
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map(cell => cell.trim());
+    }
+
+    function appendFormattedText(container, text) {
+      const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      let i = 0;
+
+      const isBlockBoundary = (line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return true;
+        if (/^```/.test(trimmed)) return true;
+        if (/^(#{1,4})\s+/.test(trimmed)) return true;
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) return true;
+        if (/^>\s?/.test(trimmed)) return true;
+        if (/^\s*[-*•]\s+/.test(line)) return true;
+        if (/^\s*\d+[.)]\s+/.test(line)) return true;
+        if (/^\|.+\|$/.test(trimmed)) return true;
+        return false;
+      };
+
+      while (i < lines.length) {
+        const rawLine = lines[i];
+        const trimmed = rawLine.trim();
+
+        if (!trimmed) {
+          i += 1;
+          continue;
+        }
+
+        // 1. Fenced code block
+        const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_+-]*)/);
+        if (fenceMatch) {
+          const lang = (fenceMatch[1] || 'text').toLowerCase();
+          const codeLines = [];
+          i += 1;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) {
+            codeLines.push(lines[i]);
+            i += 1;
+          }
+          if (i < lines.length) i += 1;
+
+          const codeText = codeLines.join('\n');
+          const wrap = document.createElement('div');
+          wrap.className = 'fc-md-codewrap';
+
+          const head = document.createElement('div');
+          head.className = 'fc-md-codehead';
+          const langSpan = document.createElement('span');
+          langSpan.textContent = lang;
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'fc-md-codecopy';
+          const defaultCopyHtml = '<i class="far fa-copy" aria-hidden="true"></i><span>Copy</span>';
+          copyBtn.innerHTML = defaultCopyHtml;
+          copyBtn.addEventListener('click', () => copyTextToClipboard(codeText, copyBtn, defaultCopyHtml));
+          head.appendChild(langSpan);
+          head.appendChild(copyBtn);
+
+          const pre = document.createElement('pre');
+          const codeEl = document.createElement('code');
+          codeEl.textContent = codeText;
+          pre.appendChild(codeEl);
+
+          wrap.appendChild(head);
+          wrap.appendChild(pre);
+          container.appendChild(wrap);
+          continue;
+        }
+
+        // 2. Horizontal rule
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+          const hr = document.createElement('hr');
+          hr.className = 'fc-md-hr';
+          container.appendChild(hr);
+          i += 1;
+          continue;
+        }
+
+        // 3. Heading (# .. ####)
+        const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          const h = document.createElement(`h${Math.min(6, level + 2)}`);
+          h.className = `fc-md-heading fc-md-h${level}`;
+          appendInlineMarkdown(h, headingMatch[2]);
+          container.appendChild(h);
+          i += 1;
+          continue;
+        }
+
+        // 4. Markdown Table
+        if (/^\|.+\|$/.test(trimmed)) {
+          const tableRows = [];
+          while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+            tableRows.push(lines[i].trim());
+            i += 1;
+          }
+          if (tableRows.length >= 2 && /^\|[\s:-]+(\|[\s:-]+)+\|?$/.test(tableRows[1])) {
+            const tableWrap = document.createElement('div');
+            tableWrap.className = 'fc-md-tablewrap';
+            const table = document.createElement('table');
+            table.className = 'fc-md-table';
+
+            const thead = document.createElement('thead');
+            const headTr = document.createElement('tr');
+            parsePipeCells(tableRows[0]).forEach(cell => {
+              const th = document.createElement('th');
+              appendInlineMarkdown(th, cell);
+              headTr.appendChild(th);
+            });
+            thead.appendChild(headTr);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            for (let r = 2; r < tableRows.length; r++) {
+              const tr = document.createElement('tr');
+              parsePipeCells(tableRows[r]).forEach(cell => {
+                const td = document.createElement('td');
+                appendInlineMarkdown(td, cell);
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+            tableWrap.appendChild(table);
+            container.appendChild(tableWrap);
+            continue;
+          } else {
+            // Treat as paragraphs if not a valid table
+            tableRows.forEach(rLine => {
+              const p = document.createElement('p');
+              p.className = 'fc-md-p';
+              appendInlineMarkdown(p, rLine);
+              container.appendChild(p);
+            });
+            continue;
+          }
+        }
+
+        // 5. Blockquote
+        if (/^>\s?/.test(trimmed)) {
+          const quoteLines = [];
+          while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+            quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+            i += 1;
+          }
+          const bq = document.createElement('blockquote');
+          bq.className = 'fc-md-quote';
+          quoteLines.forEach((ql, qIdx) => {
+            if (qIdx > 0) bq.appendChild(document.createElement('br'));
+            appendInlineMarkdown(bq, ql);
+          });
+          container.appendChild(bq);
+          continue;
+        }
+
+        // 6. Unordered or Ordered Lists
+        const isUnordered = /^\s*[-*•]\s+/.test(rawLine);
+        const isOrdered = /^\s*\d+[.)]\s+/.test(rawLine);
+        if (isUnordered || isOrdered) {
+          const listTag = isOrdered ? 'ol' : 'ul';
+          const listEl = document.createElement(listTag);
+          listEl.className = isOrdered ? 'fc-md-ol' : 'fc-md-ul';
+          let lastTopLi = null;
+
+          while (i < lines.length) {
+            const cur = lines[i];
+            const ulMatch = cur.match(/^(\s*)[-*•]\s+(.+)$/);
+            const olMatch = cur.match(/^(\s*)\d+[.)]\s+(.+)$/);
+            if (isOrdered && olMatch) {
+              const indent = olMatch[1].length;
+              if (indent >= 2 && lastTopLi) {
+                let sub = lastTopLi.querySelector(':scope > ol.fc-md-sublist');
+                if (!sub) {
+                  sub = document.createElement('ol');
+                  sub.className = 'fc-md-ol fc-md-sublist';
+                  lastTopLi.appendChild(sub);
+                }
+                const subLi = document.createElement('li');
+                appendInlineMarkdown(subLi, olMatch[2]);
+                sub.appendChild(subLi);
+              } else {
+                const li = document.createElement('li');
+                appendInlineMarkdown(li, olMatch[2]);
+                listEl.appendChild(li);
+                lastTopLi = li;
+              }
+              i += 1;
+            } else if (!isOrdered && ulMatch) {
+              const indent = ulMatch[1].length;
+              if (indent >= 2 && lastTopLi) {
+                let sub = lastTopLi.querySelector(':scope > ul.fc-md-sublist');
+                if (!sub) {
+                  sub = document.createElement('ul');
+                  sub.className = 'fc-md-ul fc-md-sublist';
+                  lastTopLi.appendChild(sub);
+                }
+                const subLi = document.createElement('li');
+                appendInlineMarkdown(subLi, ulMatch[2]);
+                sub.appendChild(subLi);
+              } else {
+                const li = document.createElement('li');
+                appendInlineMarkdown(li, ulMatch[2]);
+                listEl.appendChild(li);
+                lastTopLi = li;
+              }
+              i += 1;
+            } else if (ulMatch && isOrdered && lastTopLi) {
+              // Sub-bullets inside a numbered step
+              let sub = lastTopLi.querySelector(':scope > ul.fc-md-sublist');
+              if (!sub) {
+                sub = document.createElement('ul');
+                sub.className = 'fc-md-ul fc-md-sublist';
+                lastTopLi.appendChild(sub);
+              }
+              const subLi = document.createElement('li');
+              appendInlineMarkdown(subLi, ulMatch[2]);
+              sub.appendChild(subLi);
+              i += 1;
+            } else {
+              break;
+            }
+          }
+
+          container.appendChild(listEl);
+          continue;
+        }
+
+        // 7. Standard Paragraph
+        const paraLines = [];
+        while (i < lines.length && !isBlockBoundary(lines[i])) {
+          paraLines.push(lines[i]);
+          i += 1;
+        }
+        const p = document.createElement('p');
+        p.className = 'fc-md-p';
+        paraLines.forEach((pLine, pIdx) => {
+          if (pIdx > 0) p.appendChild(document.createElement('br'));
+          appendInlineMarkdown(p, pLine);
+        });
+        container.appendChild(p);
+      }
     }
 
     function renderMessages() {
@@ -1585,16 +1887,30 @@ document.addEventListener('DOMContentLoaded', function() {
         const row = document.createElement('div');
         row.className = 'fc-chatbot-msg ' + (msg.role === 'user' ? 'user' : 'model');
 
+        if (msg.role === 'model') {
+          const metaRow = document.createElement('div');
+          metaRow.className = 'fc-chatbot-msg-meta';
+
+          const badge = document.createElement('span');
+          badge.className = 'fc-chatbot-msg-role';
+          badge.textContent = msg.roleLabel || 'Colony Assistant';
+          metaRow.appendChild(badge);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'fc-chatbot-copy-btn';
+          const copyHtml = '<i class="far fa-copy" aria-hidden="true"></i><span>Copy</span>';
+          copyBtn.innerHTML = copyHtml;
+          copyBtn.setAttribute('aria-label', 'Copy response');
+          copyBtn.addEventListener('click', () => copyTextToClipboard(msg.text, copyBtn, copyHtml));
+          metaRow.appendChild(copyBtn);
+
+          row.appendChild(metaRow);
+        }
+
         const bubble = document.createElement('div');
         bubble.className = 'fc-chatbot-bubble';
         appendFormattedText(bubble, msg.text);
-
-        if (msg.role === 'model' && msg.roleLabel) {
-          const badge = document.createElement('span');
-          badge.className = 'fc-chatbot-msg-role';
-          badge.textContent = msg.roleLabel;
-          row.appendChild(badge);
-        }
 
         row.appendChild(bubble);
         messagesWrap.appendChild(row);

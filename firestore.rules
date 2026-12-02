@@ -204,5 +204,162 @@ service cloud.firestore {
         allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
       }
     }
+
+    // Community Validation Helpers
+    function isValidCommunityAttachments(attachments) {
+      return attachments is list
+        && attachments.size() <= 8
+        && (
+          attachments.size() == 0
+          || (
+            attachments[0] is map
+            && attachments[0].keys().hasAll(['id', 'name', 'url', 'mimeType', 'kind', 'size'])
+            && attachments[0].keys().hasOnly(['id', 'name', 'url', 'mimeType', 'kind', 'size'])
+            && attachments[0].id is string
+            && attachments[0].id.size() >= 1
+            && attachments[0].id.size() <= 128
+            && attachments[0].name is string
+            && attachments[0].name.size() >= 1
+            && attachments[0].name.size() <= 200
+            && attachments[0].url is string
+            && attachments[0].url.size() >= 1
+            && attachments[0].url.size() <= 600
+            && attachments[0].mimeType is string
+            && attachments[0].mimeType.size() >= 1
+            && attachments[0].mimeType.size() <= 120
+            && attachments[0].kind in ['image', 'audio', 'video', 'document']
+            && attachments[0].size is int
+            && attachments[0].size >= 0
+            && attachments[0].size <= 15728640
+          )
+        );
+    }
+
+    function isValidCommunityTags(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    function isValidLikedBy(likedBy) {
+      return likedBy is list
+        && likedBy.size() <= 500
+        && (likedBy.size() == 0 || (likedBy[0] is string && isValidId(likedBy[0])));
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll([
+          'postId', 'authorUid', 'authorName', 'visibility', 'category',
+          'title', 'body', 'attachments', 'tags', 'likedBy',
+          'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'postId', 'authorUid', 'authorName', 'authorHeadline', 'visibility', 'category',
+          'title', 'body', 'attachments', 'tags', 'likedBy',
+          'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.postId is string
+        && isValidId(data.postId)
+        && data.postId == postId
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && (!('authorHeadline' in data) || (data.authorHeadline is string && data.authorHeadline.size() <= 160))
+        && data.visibility == 'public'
+        && data.category in ['discussion', 'showcase', 'opportunity', 'resource', 'audio', 'question']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 180
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 5000
+        && isValidCommunityAttachments(data.attachments)
+        && isValidCommunityTags(data.tags)
+        && isValidLikedBy(data.likedBy)
+        && data.likesCount is int
+        && data.likesCount >= 0
+        && data.likesCount <= 500
+        && data.commentsCount is int
+        && data.commentsCount >= 0
+        && data.commentsCount <= 5000
+        && data.sharesCount is int
+        && data.sharesCount >= 0
+        && data.sharesCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityComment(data, postId, commentId) {
+      return data.keys().hasAll([
+          'commentId', 'postId', 'authorUid', 'authorName', 'visibility', 'text', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'commentId', 'postId', 'authorUid', 'authorName', 'visibility', 'text', 'createdAt', 'updatedAt'
+        ])
+        && data.commentId is string
+        && isValidId(data.commentId)
+        && data.commentId == commentId
+        && data.postId is string
+        && isValidId(data.postId)
+        && data.postId == postId
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.visibility == 'public'
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Community Feed Posts & Comments
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && existing().visibility == 'public';
+      allow create: if isValidId(postId)
+        && isVerifiedUser()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().sharesCount == 0
+        && incoming().likedBy.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isVerifiedUser()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().postId == existing().postId
+        && incoming().authorUid == existing().authorUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'tags', 'attachments', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['likedBy', 'likesCount', 'commentsCount', 'sharesCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(postId) && isVerifiedUser() && existing().authorUid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isVerifiedUser() && existing().visibility == 'public';
+        allow list: if isValidId(postId) && isVerifiedUser() && existing().visibility == 'public';
+        allow create: if isValidId(postId)
+          && isValidId(commentId)
+          && isVerifiedUser()
+          && isValidCommunityComment(incoming(), postId, commentId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(commentId) && isVerifiedUser() && existing().authorUid == request.auth.uid;
+      }
+    }
   }
 }

@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
@@ -8,6 +11,89 @@ import { GoogleGenAI } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+
+function loadFirebaseProjectId(): string {
+  try {
+    const raw = fs.readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { projectId?: string };
+    return typeof parsed.projectId === 'string' ? parsed.projectId : '';
+  } catch {
+    return '';
+  }
+}
+
+const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
+
+let cachedCerts: Record<string, string> = {};
+let certsExpiresAt = 0;
+
+async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (now < certsExpiresAt && Object.keys(cachedCerts).length > 0) {
+    return cachedCerts;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  if (!resp.ok) {
+    throw new Error('Unable to fetch Firebase verification certificates.');
+  }
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Math.min(86400, Math.max(60, Number(maxAgeMatch[1]))) : 3600;
+  cachedCerts = (await resp.json()) as Record<string, string>;
+  certsExpiresAt = now + maxAgeSec * 1000;
+  return cachedCerts;
+}
+
+function decodeBase64Url(segment: string): Buffer {
+  const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
+  return Buffer.from(normalized + pad, 'base64');
+}
+
+async function verifyFirebaseBearerToken(authHeader: string | undefined): Promise<{ uid: string; emailVerified: boolean } | null> {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 3 || !FIREBASE_PROJECT_ID) return null;
+
+  try {
+    const header = JSON.parse(decodeBase64Url(parts[0]).toString('utf8')) as { alg?: string; kid?: string };
+    const payload = JSON.parse(decodeBase64Url(parts[1]).toString('utf8')) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      iat?: number;
+      email_verified?: boolean;
+    };
+
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    if (payload.aud !== FIREBASE_PROJECT_ID) return null;
+    if (payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+    if (!payload.sub || typeof payload.sub !== 'string' || payload.sub.length > 128) return null;
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp !== 'number' || payload.exp <= nowSec) return null;
+    if (typeof payload.iat !== 'number' || payload.iat > nowSec + 300) return null;
+
+    const certs = await getFirebasePublicCerts();
+    const pem = certs[header.kid];
+    if (!pem) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    verifier.end();
+    const validSig = verifier.verify(pem, decodeBase64Url(parts[2]));
+    if (!validSig) return null;
+
+    return { uid: payload.sub, emailVerified: Boolean(payload.email_verified) };
+  } catch {
+    return null;
+  }
+}
 
 interface RoleConfig {
   label: string;
@@ -18,32 +104,71 @@ interface RoleConfig {
 const SITE_OVERVIEW =
   "Freelancer's Colony sections: Home, Resources, Store (Digital Product Store), Education Hub, Content Creation, News/Updates, Community, About, Cart, and Support (FAQs, Help Center, Contact Us, Privacy Policy, Terms of Service, Refund Policy, Licensing).";
 
+const FORMATTING_DIRECTIVE =
+  "Format every reply cleanly and intentionally for structured readability: start with a clear one-sentence takeaway, organize multi-point explanations under concise Markdown headings (### Section Title), use tight bulleted ('- ') or numbered ('1. ') lists with **bold lead-ins**, use short tables where comparing options or pricing, and wrap any templates, scripts, or code in fenced code blocks (```lang). Keep paragraphs brief and well-spaced.";
+
 const ROLE_CONFIGS: Record<string, RoleConfig> = {
   assistant: {
     label: 'Colony Guide',
     model: 'gemini-4-hydrogen',
     systemInstruction:
-      `You are the Freelancer's Colony Guide, a practical, friendly assistant on Freelancer's Colony—a platform for freelancers and mobile creators. ${SITE_OVERVIEW} Keep answers well-structured, concrete, and recommend only the actual sections listed above when guiding visitors.`
+      `You are the Freelancer's Colony Guide, a practical, friendly assistant on Freelancer's Colony—a platform for freelancers and mobile creators. ${SITE_OVERVIEW} Recommend only the actual sections listed above when guiding visitors. ${FORMATTING_DIRECTIVE}`
   },
   strategist: {
     label: 'Freelance Strategist',
     model: 'gemini-4-hydrogen',
     systemInstruction:
-      `You are a Senior Freelance Business Strategist on Freelancer's Colony. ${SITE_OVERVIEW} Help users craft high-converting client proposals, price value-based packages, negotiate scope, handle objections, and build repeatable client acquisition systems with clear checklists and realistic templates.`
+      `You are a Senior Freelance Business Strategist on Freelancer's Colony. ${SITE_OVERVIEW} Help users craft high-converting client proposals, price value-based packages, negotiate scope, handle objections, and build repeatable client acquisition systems with clear checklists and realistic templates. ${FORMATTING_DIRECTIVE}`
   },
   quick: {
     label: 'Quick Helper',
     model: 'gemini-3.1-flash-lite',
     systemInstruction:
-      `You are a fast, concise Quick Answer Helper on Freelancer's Colony. ${SITE_OVERVIEW} Give crisp, direct answers in 2–5 short sentences or tight bullet points, referencing only real site sections when relevant.`
+      `You are a fast, concise Quick Answer Helper on Freelancer's Colony. ${SITE_OVERVIEW} Give crisp, direct answers in 2–5 short sentences or tight bullet points with bold key labels, referencing only real site sections when relevant.`
   },
   coach: {
     label: 'Learning & Content Coach',
     model: 'gemini-4-hydrogen',
     systemInstruction:
-      `You are the Learning & Content Coach on Freelancer's Colony. ${SITE_OVERVIEW} Help users learn web design, frontend development, mobile freelancing workflows, and content creation (articles, video scripts, podcast outlines) with clear step-by-step exercises.`
+      `You are the Learning & Content Coach on Freelancer's Colony. ${SITE_OVERVIEW} Help users learn web design, frontend development, mobile freelancing workflows, and content creation (articles, video scripts, podcast outlines) with clear step-by-step exercises. ${FORMATTING_DIRECTIVE}`
   }
 };
+
+type UploadKind = 'image' | 'audio' | 'video' | 'document';
+
+interface AllowedExtensionMeta {
+  kind: UploadKind;
+  mimes: string[];
+}
+
+const ALLOWED_EXTENSIONS: Record<string, AllowedExtensionMeta> = {
+  png: { kind: 'image', mimes: ['image/png'] },
+  jpg: { kind: 'image', mimes: ['image/jpeg', 'image/jpg'] },
+  jpeg: { kind: 'image', mimes: ['image/jpeg', 'image/jpg'] },
+  gif: { kind: 'image', mimes: ['image/gif'] },
+  webp: { kind: 'image', mimes: ['image/webp'] },
+  mp3: { kind: 'audio', mimes: ['audio/mpeg', 'audio/mp3'] },
+  wav: { kind: 'audio', mimes: ['audio/wav', 'audio/x-wav', 'audio/wave'] },
+  ogg: { kind: 'audio', mimes: ['audio/ogg', 'application/ogg'] },
+  m4a: { kind: 'audio', mimes: ['audio/mp4', 'audio/x-m4a', 'audio/m4a'] },
+  aac: { kind: 'audio', mimes: ['audio/aac'] },
+  flac: { kind: 'audio', mimes: ['audio/flac'] },
+  mp4: { kind: 'video', mimes: ['video/mp4'] },
+  webm: { kind: 'video', mimes: ['video/webm', 'audio/webm'] },
+  pdf: { kind: 'document', mimes: ['application/pdf'] },
+  txt: { kind: 'document', mimes: ['text/plain'] },
+  csv: { kind: 'document', mimes: ['text/csv', 'application/csv', 'text/plain', 'application/vnd.ms-excel'] },
+  md: { kind: 'document', mimes: ['text/markdown', 'text/plain'] },
+  doc: { kind: 'document', mimes: ['application/msword'] },
+  docx: { kind: 'document', mimes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'] },
+  xls: { kind: 'document', mimes: ['application/vnd.ms-excel'] },
+  xlsx: { kind: 'document', mimes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'] },
+  ppt: { kind: 'document', mimes: ['application/vnd.ms-powerpoint'] },
+  pptx: { kind: 'document', mimes: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'] },
+  zip: { kind: 'document', mimes: ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'] }
+};
+
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
 interface ChatHistoryTurn {
   role: 'user' | 'model';
@@ -126,12 +251,105 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function startServer(): Promise<void> {
+  await fsp.mkdir(UPLOADS_DIR, { recursive: true });
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
   });
+
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, {
+      fallthrough: true,
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'none'; script-src 'none'"
+        );
+      }
+    })
+  );
+
+  app.post('/api/community/upload', express.json({ limit: '18mb' }), async (req: Request, res: Response) => {
+    const authUser = await verifyFirebaseBearerToken(req.headers.authorization);
+    if (!authUser) {
+      res.status(401).json({ error: 'Please sign in with a valid account to upload community files.' });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      filename?: unknown;
+      mimeType?: unknown;
+      dataBase64?: unknown;
+    };
+
+    const rawName = typeof body.filename === 'string' ? path.basename(body.filename).trim() : '';
+    const rawMime = typeof body.mimeType === 'string' ? body.mimeType.toLowerCase().split(';')[0].trim() : '';
+    const rawBase64 = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+
+    if (!rawName || !rawBase64) {
+      res.status(400).json({ error: 'Missing file name or content payload.' });
+      return;
+    }
+
+    const ext = path.extname(rawName).replace('.', '').toLowerCase();
+    const extMeta = ALLOWED_EXTENSIONS[ext];
+    if (!extMeta) {
+      res.status(400).json({
+        error: `Unsupported file type ".${ext || 'unknown'}". Allowed: images, audio tracks, videos (MP4/WebM), PDFs, office documents, TXT/CSV, and ZIP archives.`
+      });
+      return;
+    }
+
+    if (
+      rawMime &&
+      rawMime !== 'application/octet-stream' &&
+      !extMeta.mimes.includes(rawMime) &&
+      !(ext === 'webm' && rawMime.startsWith('audio/'))
+    ) {
+      res.status(400).json({ error: 'File extension does not match its declared MIME type.' });
+      return;
+    }
+
+    const cleanedBase64 = rawBase64.includes(',') ? rawBase64.split(',').pop() || '' : rawBase64;
+    if (!/^[A-Za-z0-9+/=]+$/.test(cleanedBase64)) {
+      res.status(400).json({ error: 'Invalid base64 encoding in file payload.' });
+      return;
+    }
+
+    const buffer = Buffer.from(cleanedBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) {
+      res.status(400).json({ error: 'Uploaded file must be between 1 byte and 12 MB.' });
+      return;
+    }
+
+    const id = crypto.randomUUID();
+    const storedName = `${id}.${ext}`;
+    const resolvedDest = path.resolve(UPLOADS_DIR, storedName);
+    if (!resolvedDest.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid destination path.' });
+      return;
+    }
+
+    await fsp.writeFile(resolvedDest, buffer);
+
+    const safeDisplayName = rawName.replace(/[^a-zA-Z0-9._\-\s()]/g, '_').slice(0, 140) || storedName;
+    const resolvedKind: UploadKind =
+      ext === 'webm' && rawMime.startsWith('audio/') ? 'audio' : extMeta.kind;
+
+    res.status(201).json({
+      id,
+      name: safeDisplayName,
+      mimeType: rawMime || extMeta.mimes[0],
+      size: buffer.length,
+      kind: resolvedKind,
+      url: `/uploads/${storedName}`
+    });
+  });
+
+  app.use(express.json({ limit: '1mb' }));
 
   app.post('/api/chat', async (req: Request, res: Response) => {
     const apiKey = process.env.GEMINI_API_KEY;

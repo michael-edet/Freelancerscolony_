@@ -1,17 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<!-- Mirrored from https://freelancerscolony.netlify.app/html/community by HTTrack Website Copier/3.x [XR&CO], Tue, 01 Dec 2026 22:55:10 GMT -->
 <head>
-    <!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
     <meta charset="UTF-8">
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=cef75192-ba49-476b-a8fc-ba7e9ed3b6be
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Community | Freelancer's Colony</title>
+    <meta name="description" content="Connect with Freelancer's Colony members, publish posts with pictures, audio, and documents, comment, react, share resources, and explore community channels.">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <script src="../js/fc-firebase.js"></script>
 </head>
 <body>
     <!-- Fixed Header -->
@@ -20,49 +16,53 @@
             <div class="logo">
                 <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
             </div>
-            
+
             <nav class="navbar">
                 <ul class="nav-links">
                     <li><a href="../index.html">Home</a></li>
-                    <li><a href='resources.html'>Resources</a></li>
+                    <li><a href="resources.html">Resources</a></li>
                     <li><a href="digital-product-store.html">Store</a></li>
                     <li><a href="education-hubb.html">Education Hub</a></li>
                     <li><a href="content-creationn.html">Content Creation</a></li>
-                    <li><a href='news.html'>News/Updates</a></li>
-                    <li><a class='active' href='community.html'>Community</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a class="active" href="community.html">Community</a></li>
                     <li><a href="about.html">About</a></li>
                 </ul>
-                
+
                 <div class="menu-icon" id="menuIcon">
                     <i class="fas fa-bars"></i>
                 </div>
             </nav>
         </div>
-        
+
         <!-- Mobile Menu -->
         <div class="mobile-menu" id="mobileMenu">
             <ul>
                 <li><a href="../index.html">Home</a></li>
-                <li><a href='resources.html'>Resources</a></li>
+                <li><a href="resources.html">Resources</a></li>
                 <li><a href="digital-product-store.html">Store</a></li>
                 <li><a href="education-hubb.html">Education Hub</a></li>
                 <li><a href="content-creationn.html">Content Creation</a></li>
-                <li><a href='news.html'>News/Updates</a></li>
-                <li><a class='active' href='community.html'>Community</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a class="active" href="community.html">Community</a></li>
                 <li><a href="about.html">About</a></li>
             </ul>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="community-page">
-        <!-- Community Hero Section -->
-        <section class="community-hero">
+    <main class="community-page" id="communityMain">
+        <!-- Community Hero Section (Automatically condensed for signed-in members) -->
+        <section class="community-hero" id="communityHeroSection">
             <div class="container">
                 <div class="hero-content">
+                    <div class="community-member-chip" id="communityMemberWelcomeChip" hidden>
+                        <i class="fas fa-user-check" aria-hidden="true"></i>
+                        <span id="communityMemberWelcomeText">Member Workspace Active</span>
+                    </div>
                     <h1>Join Our <span class="orange-text">Global Community</span></h1>
-                    <p>Connect with over 50,000 freelancers across our various platforms. Learn, grow, and collaborate with like-minded professionals worldwide.</p>
-                    <div class="stats-grid">
+                    <p>Connect with freelancers worldwide, share project wins, upload visual previews, audio notes, and documents, and collaborate in real time.</p>
+                    <div class="stats-grid" id="communityHeroStats">
                         <div class="stat-card">
                             <h3>50,000+</h3>
                             <p>Total Members</p>
@@ -77,558 +77,592 @@
                         </div>
                     </div>
                 </div>
-                <div class="hero-image">
-                    <img src="https://via.placeholder.com/600x400" alt="Freelancer Community">
-                </div>
-            </div>
-        </section>
-
-        <!-- Platform Tabs -->
-        <section class="platform-tabs">
-            <div class="container">
-                <div class="tabs">
-                    <button class="tab-btn active" data-tab="messaging">Messaging</button>
-                    <button class="tab-btn" data-tab="social">Social Media</button>
-                    <button class="tab-btn" data-tab="professional">Professional</button>
-                    <button class="tab-btn" data-tab="other">Other Platforms</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Messaging Platforms -->
-        <section class="platform-section active" id="messaging">
-            <div class="container">
-                <h2 class="section-title">Messaging <span class="orange-text">Platforms</span></h2>
-                <p class="section-subtitle">Join our real-time conversations and get immediate support from fellow freelancers</p>
-                
-                <div class="platform-grid">
-                    <!-- WhatsApp Group -->
-                    <div class="platform-card">
-                        <div class="platform-icon whatsapp">
-                            <i class="fab fa-whatsapp"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>WhatsApp Group</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 5,200+ members</span>
-                                <span><i class="fas fa-comments"></i> 1,000+ daily messages</span>
-                            </div>
-                            <p>Our most active community with real-time discussions, job postings, and quick support.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Daily opportunities</span>
-                                <span><i class="fas fa-check-circle"></i> Quick feedback</span>
-                                <span><i class="fas fa-check-circle"></i> Networking</span>
-                            </div>
-                            <a href="https://chat.whatsapp.com/invitecode" target="_blank" class="btn btn-whatsapp">
-                                <i class="fab fa-whatsapp"></i> Join Group
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- WhatsApp Channel -->
-                    <div class="platform-card">
-                        <div class="platform-icon whatsapp">
-                            <i class="fab fa-whatsapp"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>WhatsApp Channel</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 8,700+ subscribers</span>
-                                <span><i class="fas fa-bell"></i> 3-5 updates daily</span>
-                            </div>
-                            <p>Official announcements, curated opportunities, and important updates from Michael Edet.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Official updates</span>
-                                <span><i class="fas fa-check-circle"></i> Premium opportunities</span>
-                                <span><i class="fas fa-check-circle"></i> Exclusive content</span>
-                            </div>
-                            <a href="https://whatsapp.com/channel/invitecode" target="_blank" class="btn btn-whatsapp">
-                                <i class="fab fa-whatsapp"></i> Follow Channel
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Telegram Group -->
-                    <div class="platform-card">
-                        <div class="platform-icon telegram">
-                            <i class="fab fa-telegram"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Telegram Group</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 3,800+ members</span>
-                                <span><i class="fas fa-comments"></i> 500+ daily messages</span>
-                            </div>
-                            <p>International community with file sharing capabilities and topic-based threads.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> File sharing</span>
-                                <span><i class="fas fa-check-circle"></i> Topic threads</span>
-                                <span><i class="fas fa-check-circle"></i> Global network</span>
-                            </div>
-                            <a href="https://t.me/joinchat/invitecode" target="_blank" class="btn btn-telegram">
-                                <i class="fab fa-telegram"></i> Join Group
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Telegram Channel -->
-                    <div class="platform-card">
-                        <div class="platform-icon telegram">
-                            <i class="fab fa-telegram"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Telegram Channel</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 6,500+ subscribers</span>
-                                <span><i class="fas fa-bell"></i> 2-4 updates daily</span>
-                            </div>
-                            <p>Broadcast channel for important announcements, resources, and curated content.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Resource links</span>
-                                <span><i class="fas fa-check-circle"></i> Announcements</span>
-                                <span><i class="fas fa-check-circle"></i> Content archive</span>
-                            </div>
-                            <a href="https://t.me/channelname" target="_blank" class="btn btn-telegram">
-                                <i class="fab fa-telegram"></i> Follow Channel
-                            </a>
+                <div class="hero-image" id="communityHeroVisual">
+                    <div class="community-hero-showcase">
+                        <img src="../image/20250705_210026.png" alt="Freelancer's Colony Global Community">
+                        <div class="community-hero-caption">
+                            <strong>Creator &amp; Freelancer Lounge</strong>
+                            <span>Publish updates, feedback threads, audio clips, and guides directly with the colony.</span>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Social Media Platforms -->
-        <section class="platform-section" id="social">
-            <div class="container">
-                <h2 class="section-title">Social Media <span class="orange-text">Platforms</span></h2>
-                <p class="section-subtitle">Follow us for daily content, tips, and engagement with the freelancing community</p>
-                
-                <div class="platform-grid">
-                    <!-- Facebook -->
-                    <div class="platform-card">
-                        <div class="platform-icon facebook">
-                            <i class="fab fa-facebook-f"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Facebook Page</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 12,500+ followers</span>
-                                <span><i class="fas fa-thumbs-up"></i> 95% positive rating</span>
+        <!-- Interactive Community Workspace & Feed -->
+        <section class="community-hub-section" id="communityHubSection">
+            <div class="community-ambient-bg" aria-hidden="true"></div>
+            <div class="container community-hub-container">
+                <!-- Member Minimized Strip (Shown ONLY when logged in) -->
+                <div class="community-member-minimized-stack" id="communityMemberMinimizedStack" hidden>
+                    <!-- Minimized Social Handles Strip -->
+                    <details class="community-mini-drawer" id="miniSocialDrawer">
+                        <summary class="community-mini-summary">
+                            <div class="community-mini-title">
+                                <i class="fas fa-share-alt" aria-hidden="true"></i>
+                                <strong>Social Media Handles &amp; Community Channels</strong>
+                                <span class="community-mini-sub">WhatsApp · Telegram · X · LinkedIn · Discord · YouTube &amp; 9 more</span>
                             </div>
-                            <p>Daily posts with freelancing tips, live Q&A sessions, and community highlights.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Live sessions</span>
-                                <span><i class="fas fa-check-circle"></i> Discussion groups</span>
-                                <span><i class="fas fa-check-circle"></i> Event announcements</span>
+                            <span class="community-mini-toggle-label">View Handles <i class="fas fa-chevron-down" aria-hidden="true"></i></span>
+                        </summary>
+                        <div class="community-mini-body">
+                            <div class="community-quick-handles">
+                                <a href="https://chat.whatsapp.com/invitecode" target="_blank" rel="noopener noreferrer" class="handle-chip handle-whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp Group</a>
+                                <a href="https://whatsapp.com/channel/invitecode" target="_blank" rel="noopener noreferrer" class="handle-chip handle-whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp Channel</a>
+                                <a href="https://t.me/joinchat/invitecode" target="_blank" rel="noopener noreferrer" class="handle-chip handle-telegram"><i class="fab fa-telegram"></i> Telegram Group</a>
+                                <a href="https://facebook.com/page" target="_blank" rel="noopener noreferrer" class="handle-chip handle-facebook"><i class="fab fa-facebook-f"></i> Facebook</a>
+                                <a href="https://instagram.com/username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-instagram"><i class="fab fa-instagram"></i> Instagram</a>
+                                <a href="https://twitter.com/username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-twitter"><i class="fab fa-twitter"></i> Twitter (X)</a>
+                                <a href="https://tiktok.com/@username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-tiktok"><i class="fab fa-tiktok"></i> TikTok</a>
+                                <a href="https://youtube.com/channel" target="_blank" rel="noopener noreferrer" class="handle-chip handle-youtube"><i class="fab fa-youtube"></i> YouTube</a>
+                                <a href="https://linkedin.com/in/username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-linkedin"><i class="fab fa-linkedin-in"></i> LinkedIn</a>
+                                <a href="https://github.com/username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-github"><i class="fab fa-github"></i> GitHub</a>
+                                <a href="https://discord.gg/invitecode" target="_blank" rel="noopener noreferrer" class="handle-chip handle-discord"><i class="fab fa-discord"></i> Discord</a>
+                                <a href="https://slack.com/invitecode" target="_blank" rel="noopener noreferrer" class="handle-chip handle-slack"><i class="fab fa-slack"></i> Slack</a>
+                                <a href="https://reddit.com/r/communityname" target="_blank" rel="noopener noreferrer" class="handle-chip handle-reddit"><i class="fab fa-reddit-alien"></i> Reddit</a>
+                                <a href="https://medium.com/publication" target="_blank" rel="noopener noreferrer" class="handle-chip handle-medium"><i class="fab fa-medium-m"></i> Medium</a>
+                                <a href="https://pinterest.com/username" target="_blank" rel="noopener noreferrer" class="handle-chip handle-pinterest"><i class="fab fa-pinterest-p"></i> Pinterest</a>
                             </div>
-                            <a href="https://facebook.com/page" target="_blank" class="btn btn-facebook">
-                                <i class="fab fa-facebook-f"></i> Like Page
-                            </a>
                         </div>
-                    </div>
-                    
-                    <!-- Instagram -->
-                    <div class="platform-card">
-                        <div class="platform-icon instagram">
-                            <i class="fab fa-instagram"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Instagram</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 18,300+ followers</span>
-                                <span><i class="fas fa-heart"></i> 5,000+ avg. likes</span>
+                    </details>
+
+                    <!-- Minimized Benefits + Testimonials Strip -->
+                    <div class="community-mini-row-pair">
+                        <details class="community-mini-drawer">
+                            <summary class="community-mini-summary">
+                                <div class="community-mini-title">
+                                    <i class="fas fa-award" aria-hidden="true"></i>
+                                    <strong>Community Benefits</strong>
+                                    <span class="community-mini-sub">Networking · Client Referrals · Peer Reviews · 24/7 Support</span>
+                                </div>
+                                <span class="community-mini-toggle-label">Details <i class="fas fa-chevron-down" aria-hidden="true"></i></span>
+                            </summary>
+                            <div class="community-mini-body community-mini-benefits-grid">
+                                <div><strong>Networking:</strong> Connect globally across design, engineering, writing, and growth.</div>
+                                <div><strong>Opportunities:</strong> Daily curated gigs, collaborations, and referrals.</div>
+                                <div><strong>Learning:</strong> Live AMAs, feedback sessions, and shared templates.</div>
+                                <div><strong>Support:</strong> Peer critiques and troubleshooting anytime.</div>
                             </div>
-                            <p>Visual content including freelancing tips, success stories, and daily motivation.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> IGTV tutorials</span>
-                                <span><i class="fas fa-check-circle"></i> Stories Q&A</span>
-                                <span><i class="fas fa-check-circle"></i> Reels content</span>
+                        </details>
+
+                        <details class="community-mini-drawer">
+                            <summary class="community-mini-summary">
+                                <div class="community-mini-title">
+                                    <i class="fas fa-quote-right" aria-hidden="true"></i>
+                                    <strong>What Members Say</strong>
+                                    <span class="community-mini-sub">Sarah J., Michael T., Amina K. — Member highlights</span>
+                                </div>
+                                <span class="community-mini-toggle-label">Read Quotes <i class="fas fa-chevron-down" aria-hidden="true"></i></span>
+                            </summary>
+                            <div class="community-mini-body community-mini-quotes-list">
+                                <p><strong>Sarah J. (Graphic Designer):</strong> "The community alone brought me over $15,000 in projects this year."</p>
+                                <p><strong>Michael T. (Web Developer):</strong> "Real-time peer code reviews and feedback are unmatched."</p>
+                                <p><strong>Amina K. (Content Writer):</strong> "Connected with my highest-retainer client right inside our network."</p>
                             </div>
-                            <a href="https://instagram.com/username" target="_blank" class="btn btn-instagram">
-                                <i class="fab fa-instagram"></i> Follow Us
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Twitter/X -->
-                    <div class="platform-card">
-                        <div class="platform-icon twitter">
-                            <i class="fab fa-twitter"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Twitter (X)</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 9,800+ followers</span>
-                                <span><i class="fas fa-retweet"></i> High engagement</span>
-                            </div>
-                            <p>Quick tips, industry news, and networking opportunities in the freelancing space.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Daily threads</span>
-                                <span><i class="fas fa-check-circle"></i> Industry news</span>
-                                <span><i class="fas fa-check-circle"></i> Networking</span>
-                            </div>
-                            <a href="https://twitter.com/username" target="_blank" class="btn btn-twitter">
-                                <i class="fab fa-twitter"></i> Follow Us
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- TikTok -->
-                    <div class="platform-card">
-                        <div class="platform-icon tiktok">
-                            <i class="fab fa-tiktok"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>TikTok</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 25,400+ followers</span>
-                                <span><i class="fas fa-video"></i> 3-5 videos weekly</span>
-                            </div>
-                            <p>Bite-sized freelancing tips, success stories, and quick tutorials in video format.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Quick tips</span>
-                                <span><i class="fas fa-check-circle"></i> Behind-the-scenes</span>
-                                <span><i class="fas fa-check-circle"></i> Viral content</span>
-                            </div>
-                            <a href="https://tiktok.com/@username" target="_blank" class="btn btn-tiktok">
-                                <i class="fab fa-tiktok"></i> Follow Us
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- YouTube -->
-                    <div class="platform-card">
-                        <div class="platform-icon youtube">
-                            <i class="fab fa-youtube"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>YouTube</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 15,200+ subscribers</span>
-                                <span><i class="fas fa-play"></i> 2-3 videos weekly</span>
-                            </div>
-                            <p>In-depth tutorials, interviews with successful freelancers, and educational content.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Tutorials</span>
-                                <span><i class="fas fa-check-circle"></i> Live streams</span>
-                                <span><i class="fas fa-check-circle"></i> Course content</span>
-                            </div>
-                            <a href="https://youtube.com/channel" target="_blank" class="btn btn-youtube">
-                                <i class="fab fa-youtube"></i> Subscribe
-                            </a>
-                        </div>
+                        </details>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- Professional Platforms -->
-        <section class="platform-section" id="professional">
-            <div class="container">
-                <h2 class="section-title">Professional <span class="orange-text">Networks</span></h2>
-                <p class="section-subtitle">Connect with us on platforms designed for professional growth and opportunities</p>
-                
-                <div class="platform-grid">
-                    <!-- LinkedIn -->
-                    <div class="platform-card">
-                        <div class="platform-icon linkedin">
-                            <i class="fab fa-linkedin-in"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>LinkedIn</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 7,500+ connections</span>
-                                <span><i class="fas fa-briefcase"></i> Job opportunities</span>
-                            </div>
-                            <p>Professional networking, job opportunities, and industry-specific content.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Job postings</span>
-                                <span><i class="fas fa-check-circle"></i> Professional articles</span>
-                                <span><i class="fas fa-check-circle"></i> Networking</span>
-                            </div>
-                            <a href="https://linkedin.com/in/username" target="_blank" class="btn btn-linkedin">
-                                <i class="fab fa-linkedin-in"></i> Connect
-                            </a>
-                        </div>
+                <!-- Guest Auth Invitation (Shown when logged out) -->
+                <div class="community-guest-gate" id="communityGuestGate">
+                    <div class="community-guest-gate-copy">
+                        <h2>Interactive Member <span class="orange-text">Community Feed</span></h2>
+                        <p>Browse community posts, listen to creator audio updates, and download public resources — or sign in to publish posts, attach images, audio, and documents, like, comment, and share.</p>
                     </div>
-                    
-                    <!-- GitHub -->
-                    <div class="platform-card">
-                        <div class="platform-icon github">
-                            <i class="fab fa-github"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>GitHub</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 1,200+ followers</span>
-                                <span><i class="fas fa-code"></i> 50+ repositories</span>
-                            </div>
-                            <p>Open-source projects, code samples, and collaborative development resources.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Code samples</span>
-                                <span><i class="fas fa-check-circle"></i> Open-source</span>
-                                <span><i class="fas fa-check-circle"></i> Collaboration</span>
-                            </div>
-                            <a href="https://github.com/username" target="_blank" class="btn btn-github">
-                                <i class="fab fa-github"></i> Follow Us
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Discord -->
-                    <div class="platform-card">
-                        <div class="platform-icon discord">
-                            <i class="fab fa-discord"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Discord Server</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 2,800+ members</span>
-                                <span><i class="fas fa-comments"></i> Active channels</span>
-                            </div>
-                            <p>Dedicated channels for different freelancing niches, voice chats, and community events.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Voice channels</span>
-                                <span><i class="fas fa-check-circle"></i> Topic channels</span>
-                                <span><i class="fas fa-check-circle"></i> Community events</span>
-                            </div>
-                            <a href="https://discord.gg/invitecode" target="_blank" class="btn btn-discord">
-                                <i class="fab fa-discord"></i> Join Server
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Slack -->
-                    <div class="platform-card">
-                        <div class="platform-icon slack">
-                            <i class="fab fa-slack"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Slack Workspace</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 1,500+ members</span>
-                                <span><i class="fas fa-comments"></i> Organized channels</span>
-                            </div>
-                            <p>Professional workspace with organized channels for different skills and topics.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Organized topics</span>
-                                <span><i class="fas fa-check-circle"></i> File sharing</span>
-                                <span><i class="fas fa-check-circle"></i> Professional focus</span>
-                            </div>
-                            <a href="https://slack.com/invitecode" target="_blank" class="btn btn-slack">
-                                <i class="fab fa-slack"></i> Join Workspace
-                            </a>
-                        </div>
+                    <div class="community-guest-gate-actions">
+                        <a href="auth.html?mode=login" class="btn btn-outline">Login to Interact</a>
+                        <a href="auth.html?mode=signup" class="btn">Join Colony</a>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- Other Platforms -->
-        <section class="platform-section" id="other">
-            <div class="container">
-                <h2 class="section-title">Other <span class="orange-text">Platforms</span></h2>
-                <p class="section-subtitle">Additional places where our community connects and grows together</p>
-                
-                <div class="platform-grid">
-                    <!-- Reddit -->
-                    <div class="platform-card">
-                        <div class="platform-icon reddit">
-                            <i class="fab fa-reddit-alien"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Reddit Community</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 4,300+ members</span>
-                                <span><i class="fas fa-comments"></i> Active discussions</span>
+                <!-- Create Post Composer (Shown ONLY to signed-in users) -->
+                <div class="community-composer-card" id="communityComposerCard" hidden>
+                    <div class="composer-header">
+                        <div class="composer-author-meta">
+                            <span class="composer-avatar" id="composerAvatar">FC</span>
+                            <div>
+                                <h2 id="composerAuthorTitle">Share with Freelancer's Colony</h2>
+                                <p id="composerSyncNote">Post text updates, upload pictures, audio clips, or documents for fellow members.</p>
                             </div>
-                            <p>Forum-style discussions, AMAs with experts, and community-driven content.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> AMAs</span>
-                                <span><i class="fas fa-check-circle"></i> Discussions</span>
-                                <span><i class="fas fa-check-circle"></i> Resources</span>
-                            </div>
-                            <a href="https://reddit.com/r/communityname" target="_blank" class="btn btn-reddit">
-                                <i class="fab fa-reddit-alien"></i> Join Subreddit
-                            </a>
                         </div>
+                        <button type="button" class="btn btn-small btn-outline" id="composerCancelEditBtn" hidden>
+                            <i class="fas fa-times" aria-hidden="true"></i> Cancel Edit
+                        </button>
                     </div>
-                    
-                    <!-- Medium -->
-                    <div class="platform-card">
-                        <div class="platform-icon medium">
-                            <i class="fab fa-medium-m"></i>
+
+                    <form id="communityPostForm" class="composer-form" novalidate>
+                        <div class="composer-top-inputs">
+                            <div class="composer-input-group composer-title-group">
+                                <label for="postTitleInput">Post Headline</label>
+                                <input type="text" id="postTitleInput" maxlength="180" placeholder="Give your post a clear title..." required>
+                            </div>
+                            <div class="composer-input-group composer-cat-group">
+                                <label for="postCategorySelect">Category</label>
+                                <select id="postCategorySelect">
+                                    <option value="discussion">Discussion</option>
+                                    <option value="showcase">Project Showcase</option>
+                                    <option value="opportunity">Job / Collaboration</option>
+                                    <option value="resource">Document / Resource</option>
+                                    <option value="audio">Audio / Voice Note</option>
+                                    <option value="question">Question &amp; Help</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="platform-info">
-                            <h3>Medium Publication</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 3,200+ followers</span>
-                                <span><i class="fas fa-book-reader"></i> In-depth articles</span>
-                            </div>
-                            <p>Long-form articles, case studies, and thought leadership in freelancing.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Articles</span>
-                                <span><i class="fas fa-check-circle"></i> Case studies</span>
-                                <span><i class="fas fa-check-circle"></i> Guest posts</span>
-                            </div>
-                            <a href="https://medium.com/publication" target="_blank" class="btn btn-medium">
-                                <i class="fab fa-medium-m"></i> Follow Publication
-                            </a>
+
+                        <div class="composer-input-group">
+                            <label for="postBodyInput">Message</label>
+                            <textarea id="postBodyInput" rows="4" maxlength="5000" placeholder="Write your update, share lessons learned, or add #tags like #design #freelancing..." required></textarea>
                         </div>
-                    </div>
-                    
-                    <!-- Pinterest -->
-                    <div class="platform-card">
-                        <div class="platform-icon pinterest">
-                            <i class="fab fa-pinterest-p"></i>
+
+                        <div class="composer-input-group">
+                            <label for="postTagsInput">Tags (optional, comma-separated)</label>
+                            <input type="text" id="postTagsInput" maxlength="180" placeholder="e.g. portfolio, pricing, audio, template">
                         </div>
-                        <div class="platform-info">
-                            <h3>Pinterest</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 5,600+ followers</span>
-                                <span><i class="fas fa-thumbtack"></i> Visual resources</span>
+
+                        <!-- Multi-format Upload Dropzone & Controls -->
+                        <div class="composer-upload-zone" id="composerDropZone">
+                            <input type="file" id="postFileInput" hidden multiple accept="image/*,audio/*,video/mp4,video/webm,.pdf,.doc,.docx,.txt,.csv,.md,.xls,.xlsx,.ppt,.pptx,.zip">
+                            <input type="file" id="postImageInput" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp">
+                            <input type="file" id="postAudioInput" hidden multiple accept="audio/*">
+                            <input type="file" id="postDocInput" hidden multiple accept=".pdf,.doc,.docx,.txt,.csv,.md,.xls,.xlsx,.ppt,.pptx,.zip">
+
+                            <div class="upload-zone-prompt">
+                                <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Attach Pictures, Audio, or Document Files</strong>
+                                    <span>Drag and drop up to 8 files (max 12 MB each: PNG/JPG/WebP, MP3/WAV/OGG/M4A, PDF, DOCX, XLSX, TXT, ZIP)</span>
+                                </div>
                             </div>
-                            <p>Visual inspiration, infographics, and resource collections for freelancers.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Infographics</span>
-                                <span><i class="fas fa-check-circle"></i> Resource boards</span>
-                                <span><i class="fas fa-check-circle"></i> Visual guides</span>
-                            </div>
-                            <a href="https://pinterest.com/username" target="_blank" class="btn btn-pinterest">
-                                <i class="fab fa-pinterest-p"></i> Follow Us
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Email Newsletter -->
-                    <div class="platform-card">
-                        <div class="platform-icon email">
-                            <i class="fas fa-envelope"></i>
-                        </div>
-                        <div class="platform-info">
-                            <h3>Email Newsletter</h3>
-                            <div class="platform-stats">
-                                <span><i class="fas fa-users"></i> 9,800+ subscribers</span>
-                                <span><i class="fas fa-paper-plane"></i> Weekly digest</span>
-                            </div>
-                            <p>Curated weekly newsletter with the best content, opportunities, and updates.</p>
-                            <div class="platform-features">
-                                <span><i class="fas fa-check-circle"></i> Weekly digest</span>
-                                <span><i class="fas fa-check-circle"></i> Exclusive content</span>
-                                <span><i class="fas fa-check-circle"></i> Direct to inbox</span>
-                            </div>
-                            <form class="newsletter-form">
-                                <input type="email" placeholder="Your email address" required>
-                                <button type="submit" class="btn btn-email">
-                                    <i class="fas fa-paper-plane"></i> Subscribe
+
+                            <div class="upload-type-buttons">
+                                <button type="button" class="upload-pick-btn" id="pickImagesBtn">
+                                    <i class="fas fa-image" aria-hidden="true"></i> Picture
                                 </button>
-                            </form>
+                                <button type="button" class="upload-pick-btn" id="pickAudioBtn">
+                                    <i class="fas fa-headphones" aria-hidden="true"></i> Audio
+                                </button>
+                                <button type="button" class="upload-pick-btn" id="pickDocsBtn">
+                                    <i class="fas fa-file-alt" aria-hidden="true"></i> Document / File
+                                </button>
+                            </div>
                         </div>
+
+                        <div class="composer-attachments-tray" id="composerAttachmentsTray" hidden></div>
+
+                        <div class="composer-feedback" id="composerFeedback" role="status" hidden></div>
+
+                        <div class="composer-footer-bar">
+                            <span class="composer-char-counter" id="composerFileCounter">0 / 8 attachments ready</span>
+                            <button type="submit" class="btn" id="publishPostBtn">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i> <span>Publish Post</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Feed Toolbar & Controls -->
+                <div class="community-feed-layout">
+                    <div class="community-feed-main">
+                        <div class="community-feed-toolbar">
+                            <div class="feed-filter-group" role="tablist" aria-label="Filter community posts">
+                                <button type="button" class="feed-filter-btn active" data-filter="all">All Posts</button>
+                                <button type="button" class="feed-filter-btn" data-filter="image">Pictures</button>
+                                <button type="button" class="feed-filter-btn" data-filter="audio">Audio</button>
+                                <button type="button" class="feed-filter-btn" data-filter="document">Documents</button>
+                                <button type="button" class="feed-filter-btn" data-filter="saved">Saved</button>
+                            </div>
+
+                            <div class="feed-search-sort">
+                                <div class="feed-search-box">
+                                    <i class="fas fa-search" aria-hidden="true"></i>
+                                    <input type="search" id="communitySearchInput" placeholder="Search posts, authors, files...">
+                                </div>
+                                <select id="communitySortSelect" aria-label="Sort community posts">
+                                    <option value="newest">Newest First</option>
+                                    <option value="liked">Most Liked</option>
+                                    <option value="discussed">Most Discussed</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="community-active-tag-bar" id="communityActiveTagBar" hidden>
+                            <span>Filtering by tag: <strong id="communityActiveTagName"></strong></span>
+                            <button type="button" class="btn btn-small btn-outline" id="clearTagFilterBtn">Clear Tag</button>
+                        </div>
+
+                        <div class="community-feed-status" id="communityFeedStatus" hidden></div>
+
+                        <!-- Posts List -->
+                        <div class="community-feed-list" id="communityFeedList"></div>
                     </div>
+
+                    <!-- Member Workspace Sidebar -->
+                    <aside class="community-feed-sidebar">
+                        <div class="sidebar-widget-card">
+                            <h3><i class="fas fa-chart-line orange-text" aria-hidden="true"></i> Colony Pulse</h3>
+                            <div class="pulse-metrics-list">
+                                <div class="pulse-metric-item">
+                                    <span>Published Posts</span>
+                                    <strong id="pulseTotalPosts">0</strong>
+                                </div>
+                                <div class="pulse-metric-item">
+                                    <span>Shared Media &amp; Docs</span>
+                                    <strong id="pulseTotalMedia">0</strong>
+                                </div>
+                                <div class="pulse-metric-item">
+                                    <span>Total Reactions</span>
+                                    <strong id="pulseTotalLikes">0</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-widget-card">
+                            <h3><i class="fas fa-compass orange-text" aria-hidden="true"></i> Browse by Category</h3>
+                            <div class="sidebar-category-list" id="sidebarCategoryList">
+                                <button type="button" class="sidebar-cat-btn active" data-cat="all">All Topics</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="discussion">Discussion</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="showcase">Project Showcase</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="opportunity">Jobs &amp; Collabs</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="resource">Resources &amp; Docs</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="audio">Audio &amp; Voice Notes</button>
+                                <button type="button" class="sidebar-cat-btn" data-cat="question">Questions &amp; Help</button>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-widget-card">
+                            <h3><i class="fas fa-toolbox orange-text" aria-hidden="true"></i> Member Shortcuts</h3>
+                            <div class="sidebar-shortcuts">
+                                <a href="profile.html"><i class="fas fa-user-cog"></i> Profile &amp; Tools Dashboard</a>
+                                <a href="resources.html"><i class="fas fa-book-open"></i> Free Resource Library</a>
+                                <a href="digital-product-store.html"><i class="fas fa-shopping-bag"></i> Digital Product Store</a>
+                                <button type="button" id="sidebarOpenChatBtn"><i class="fas fa-comments"></i> Ask Colony AI Assistant</button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </div>
         </section>
 
-        <!-- Community Benefits -->
-        <section class="community-benefits">
-            <div class="container">
-                <h2 class="section-title">Community <span class="orange-text">Benefits</span></h2>
-                <div class="benefits-grid">
-                    <div class="benefit-card">
-                        <div class="benefit-icon">
-                            <i class="fas fa-network-wired"></i>
-                        </div>
-                        <h3>Networking</h3>
-                        <p>Connect with freelancers across different industries and skill levels to expand your professional network.</p>
-                    </div>
-                    <div class="benefit-card">
-                        <div class="benefit-icon">
-                            <i class="fas fa-briefcase"></i>
-                        </div>
-                        <h3>Opportunities</h3>
-                        <p>Access exclusive job postings, collaborations, and client referrals shared within the community.</p>
-                    </div>
-                    <div class="benefit-card">
-                        <div class="benefit-icon">
-                            <i class="fas fa-graduation-cap"></i>
-                        </div>
-                        <h3>Learning</h3>
-                        <p>Learn from experienced freelancers through discussions, AMAs, and shared resources.</p>
-                    </div>
-                    <div class="benefit-card">
-                        <div class="benefit-icon">
-                            <i class="fas fa-hands-helping"></i>
-                        </div>
-                        <h3>Support</h3>
-                        <p>Get quick answers to your questions and feedback on your work from the community.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <!-- Full Platforms Directory (Shown normally for guests, minimized/hidden when member-mode hides it or shows inside compact drawer) -->
+        <div class="community-static-sections" id="communityStaticSections">
+            <section class="platform-section platform-directory-section" id="messaging">
+                <div class="container">
+                    <h2 class="section-title">Community <span class="orange-text">Channels &amp; Handles</span></h2>
+                    <p class="section-subtitle">Connect with fellow freelancers across messaging groups, social networks, and professional spaces.</p>
 
-        <!-- Testimonials -->
-        <section class="community-testimonials">
-            <div class="container">
-                <h2 class="section-title">What Our <span class="orange-text">Members Say</span></h2>
-                <div class="testimonials-slider">
-                    <div class="testimonial active">
-                        <div class="testimonial-content">
-                            <p>"Joining the Freelancer's Colony community transformed my career. The WhatsApp group alone has brought me over $15,000 in projects this year!"</p>
-                            <div class="testimonial-author">
-                                <img src="https://via.placeholder.com/80" alt="Sarah J.">
-                                <div>
-                                    <h4>Sarah J.</h4>
-                                    <span>Graphic Designer</span>
+                    <h3 class="platform-group-heading">Messaging Platforms</h3>
+                    <div class="platform-grid">
+                        <div class="platform-card">
+                            <div class="platform-icon whatsapp"><i class="fab fa-whatsapp"></i></div>
+                            <div class="platform-info">
+                                <h3>WhatsApp Group</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 5,200+ members</span>
+                                    <span><i class="fas fa-comments"></i> 1,000+ daily messages</span>
                                 </div>
+                                <p>Our most active community with real-time discussions, job postings, and quick support.</p>
+                                <div class="platform-features">
+                                    <span><i class="fas fa-check-circle"></i> Daily opportunities</span>
+                                    <span><i class="fas fa-check-circle"></i> Quick feedback</span>
+                                    <span><i class="fas fa-check-circle"></i> Networking</span>
+                                </div>
+                                <a href="https://chat.whatsapp.com/invitecode" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp"><i class="fab fa-whatsapp"></i> Join Group</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon whatsapp"><i class="fab fa-whatsapp"></i></div>
+                            <div class="platform-info">
+                                <h3>WhatsApp Channel</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 8,700+ subscribers</span>
+                                    <span><i class="fas fa-bell"></i> 3-5 updates daily</span>
+                                </div>
+                                <p>Official announcements, curated opportunities, and important updates from Michael Edet.</p>
+                                <div class="platform-features">
+                                    <span><i class="fas fa-check-circle"></i> Official updates</span>
+                                    <span><i class="fas fa-check-circle"></i> Premium opportunities</span>
+                                    <span><i class="fas fa-check-circle"></i> Exclusive content</span>
+                                </div>
+                                <a href="https://whatsapp.com/channel/invitecode" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp"><i class="fab fa-whatsapp"></i> Follow Channel</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon telegram"><i class="fab fa-telegram"></i></div>
+                            <div class="platform-info">
+                                <h3>Telegram Group</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 3,800+ members</span>
+                                    <span><i class="fas fa-comments"></i> 500+ daily messages</span>
+                                </div>
+                                <p>International community with file sharing capabilities and topic-based threads.</p>
+                                <div class="platform-features">
+                                    <span><i class="fas fa-check-circle"></i> File sharing</span>
+                                    <span><i class="fas fa-check-circle"></i> Topic threads</span>
+                                    <span><i class="fas fa-check-circle"></i> Global network</span>
+                                </div>
+                                <a href="https://t.me/joinchat/invitecode" target="_blank" rel="noopener noreferrer" class="btn btn-telegram"><i class="fab fa-telegram"></i> Join Group</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon telegram"><i class="fab fa-telegram"></i></div>
+                            <div class="platform-info">
+                                <h3>Telegram Channel</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 6,500+ subscribers</span>
+                                    <span><i class="fas fa-bell"></i> 2-4 updates daily</span>
+                                </div>
+                                <p>Broadcast channel for important announcements, resources, and curated content.</p>
+                                <div class="platform-features">
+                                    <span><i class="fas fa-check-circle"></i> Resource links</span>
+                                    <span><i class="fas fa-check-circle"></i> Announcements</span>
+                                    <span><i class="fas fa-check-circle"></i> Content archive</span>
+                                </div>
+                                <a href="https://t.me/channelname" target="_blank" rel="noopener noreferrer" class="btn btn-telegram"><i class="fab fa-telegram"></i> Follow Channel</a>
                             </div>
                         </div>
                     </div>
-                    <div class="testimonial">
-                        <div class="testimonial-content">
-                            <p>"The Discord server has been invaluable for my web development business. The real-time feedback and support are unmatched anywhere else."</p>
-                            <div class="testimonial-author">
-                                <img src="https://via.placeholder.com/80" alt="Michael T.">
-                                <div>
-                                    <h4>Michael T.</h4>
-                                    <span>Web Developer</span>
+
+                    <h3 class="platform-group-heading" id="social">Social Media Platforms</h3>
+                    <div class="platform-grid">
+                        <div class="platform-card">
+                            <div class="platform-icon facebook"><i class="fab fa-facebook-f"></i></div>
+                            <div class="platform-info">
+                                <h3>Facebook Page</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 12,500+ followers</span>
+                                    <span><i class="fas fa-thumbs-up"></i> 95% positive rating</span>
                                 </div>
+                                <p>Daily posts with freelancing tips, live Q&amp;A sessions, and community highlights.</p>
+                                <a href="https://facebook.com/page" target="_blank" rel="noopener noreferrer" class="btn btn-facebook"><i class="fab fa-facebook-f"></i> Like Page</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon instagram"><i class="fab fa-instagram"></i></div>
+                            <div class="platform-info">
+                                <h3>Instagram</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 18,300+ followers</span>
+                                    <span><i class="fas fa-heart"></i> 5,000+ avg. likes</span>
+                                </div>
+                                <p>Visual content including freelancing tips, success stories, and daily motivation.</p>
+                                <a href="https://instagram.com/username" target="_blank" rel="noopener noreferrer" class="btn btn-instagram"><i class="fab fa-instagram"></i> Follow Us</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon twitter"><i class="fab fa-twitter"></i></div>
+                            <div class="platform-info">
+                                <h3>Twitter (X)</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 9,800+ followers</span>
+                                    <span><i class="fas fa-retweet"></i> High engagement</span>
+                                </div>
+                                <p>Quick tips, industry news, and networking opportunities in the freelancing space.</p>
+                                <a href="https://twitter.com/username" target="_blank" rel="noopener noreferrer" class="btn btn-twitter"><i class="fab fa-twitter"></i> Follow Us</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon youtube"><i class="fab fa-youtube"></i></div>
+                            <div class="platform-info">
+                                <h3>YouTube</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 15,200+ subscribers</span>
+                                    <span><i class="fas fa-play"></i> 2-3 videos weekly</span>
+                                </div>
+                                <p>In-depth tutorials, interviews with successful freelancers, and educational content.</p>
+                                <a href="https://youtube.com/channel" target="_blank" rel="noopener noreferrer" class="btn btn-youtube"><i class="fab fa-youtube"></i> Subscribe</a>
                             </div>
                         </div>
                     </div>
-                    <div class="testimonial">
-                        <div class="testimonial-content">
-                            <p>"Through the LinkedIn group, I connected with my biggest client to date. The professional network here is truly powerful."</p>
-                            <div class="testimonial-author">
-                                <img src="https://via.placeholder.com/80" alt="Amina K.">
-                                <div>
-                                    <h4>Amina K.</h4>
-                                    <span>Content Writer</span>
+
+                    <h3 class="platform-group-heading" id="professional">Professional &amp; Other Networks</h3>
+                    <div class="platform-grid">
+                        <div class="platform-card">
+                            <div class="platform-icon linkedin"><i class="fab fa-linkedin-in"></i></div>
+                            <div class="platform-info">
+                                <h3>LinkedIn</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 7,500+ connections</span>
+                                    <span><i class="fas fa-briefcase"></i> Job opportunities</span>
                                 </div>
+                                <p>Professional networking, job opportunities, and industry-specific content.</p>
+                                <a href="https://linkedin.com/in/username" target="_blank" rel="noopener noreferrer" class="btn btn-linkedin"><i class="fab fa-linkedin-in"></i> Connect</a>
                             </div>
                         </div>
-                    </div>
-                    <div class="slider-controls">
-                        <button class="slider-prev"><i class="fas fa-chevron-left"></i></button>
-                        <div class="slider-dots">
-                            <span class="dot active"></span>
-                            <span class="dot"></span>
-                            <span class="dot"></span>
+
+                        <div class="platform-card">
+                            <div class="platform-icon github"><i class="fab fa-github"></i></div>
+                            <div class="platform-info">
+                                <h3>GitHub</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 1,200+ followers</span>
+                                    <span><i class="fas fa-code"></i> 50+ repositories</span>
+                                </div>
+                                <p>Open-source projects, code samples, and collaborative development resources.</p>
+                                <a href="https://github.com/username" target="_blank" rel="noopener noreferrer" class="btn btn-github"><i class="fab fa-github"></i> Follow Us</a>
+                            </div>
                         </div>
-                        <button class="slider-next"><i class="fas fa-chevron-right"></i></button>
+
+                        <div class="platform-card">
+                            <div class="platform-icon discord"><i class="fab fa-discord"></i></div>
+                            <div class="platform-info">
+                                <h3>Discord Server</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 2,800+ members</span>
+                                    <span><i class="fas fa-comments"></i> Active channels</span>
+                                </div>
+                                <p>Dedicated channels for freelancing niches, voice chats, and community events.</p>
+                                <a href="https://discord.gg/invitecode" target="_blank" rel="noopener noreferrer" class="btn btn-discord"><i class="fab fa-discord"></i> Join Server</a>
+                            </div>
+                        </div>
+
+                        <div class="platform-card">
+                            <div class="platform-icon email"><i class="fas fa-envelope"></i></div>
+                            <div class="platform-info">
+                                <h3>Email Newsletter</h3>
+                                <div class="platform-stats">
+                                    <span><i class="fas fa-users"></i> 9,800+ subscribers</span>
+                                    <span><i class="fas fa-paper-plane"></i> Weekly digest</span>
+                                </div>
+                                <p>Curated weekly newsletter with the best content, opportunities, and updates.</p>
+                                <form class="newsletter-form" id="communityNewsletterForm">
+                                    <input type="email" placeholder="Your email address" required>
+                                    <button type="submit" class="btn btn-email"><i class="fas fa-paper-plane"></i> Subscribe</button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+
+            <!-- Community Benefits -->
+            <section class="community-benefits" id="communityBenefitsSection">
+                <div class="container">
+                    <h2 class="section-title">Community <span class="orange-text">Benefits</span></h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-card">
+                            <div class="benefit-icon"><i class="fas fa-network-wired"></i></div>
+                            <h3>Networking</h3>
+                            <p>Connect with freelancers across different industries and skill levels to expand your professional network.</p>
+                        </div>
+                        <div class="benefit-card">
+                            <div class="benefit-icon"><i class="fas fa-briefcase"></i></div>
+                            <h3>Opportunities</h3>
+                            <p>Access exclusive job postings, collaborations, and client referrals shared within the community.</p>
+                        </div>
+                        <div class="benefit-card">
+                            <div class="benefit-icon"><i class="fas fa-graduation-cap"></i></div>
+                            <h3>Learning</h3>
+                            <p>Learn from experienced freelancers through discussions, AMAs, and shared resources.</p>
+                        </div>
+                        <div class="benefit-card">
+                            <div class="benefit-icon"><i class="fas fa-hands-helping"></i></div>
+                            <h3>Support</h3>
+                            <p>Get quick answers to your questions and feedback on your work from the community.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Testimonials -->
+            <section class="community-testimonials" id="communityTestimonialsSection">
+                <div class="container">
+                    <h2 class="section-title">What Our <span class="orange-text">Members Say</span></h2>
+                    <div class="testimonials-slider">
+                        <div class="testimonial active">
+                            <div class="testimonial-content">
+                                <p>"Joining the Freelancer's Colony community transformed my career. The WhatsApp group alone has brought me over $15,000 in projects this year!"</p>
+                                <div class="testimonial-author">
+                                    <span class="testimonial-monogram" aria-hidden="true">SJ</span>
+                                    <div>
+                                        <h4>Sarah J.</h4>
+                                        <span>Graphic Designer</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="testimonial">
+                            <div class="testimonial-content">
+                                <p>"The Discord server has been invaluable for my web development business. The real-time feedback and support are unmatched anywhere else."</p>
+                                <div class="testimonial-author">
+                                    <span class="testimonial-monogram" aria-hidden="true">MT</span>
+                                    <div>
+                                        <h4>Michael T.</h4>
+                                        <span>Web Developer</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="testimonial">
+                            <div class="testimonial-content">
+                                <p>"Through the LinkedIn group, I connected with my biggest client to date. The professional network here is truly powerful."</p>
+                                <div class="testimonial-author">
+                                    <span class="testimonial-monogram" aria-hidden="true">AK</span>
+                                    <div>
+                                        <h4>Amina K.</h4>
+                                        <span>Content Writer</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="slider-controls">
+                            <button type="button" class="slider-prev" aria-label="Previous testimonial"><i class="fas fa-chevron-left"></i></button>
+                            <div class="slider-dots">
+                                <span class="dot active"></span>
+                                <span class="dot"></span>
+                                <span class="dot"></span>
+                            </div>
+                            <button type="button" class="slider-next" aria-label="Next testimonial"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
 
         <!-- CTA Section -->
-        <section class="community-cta">
+        <section class="community-cta" id="communityCtaSection">
             <div class="container">
                 <h2>Ready to Join Our Thriving Community?</h2>
-                <p>Choose your preferred platforms and start connecting with thousands of freelancers today.</p>
-                <a href="#messaging" class="btn btn-large">Explore All Platforms</a>
+                <p>Share your work, download helpful resources, and connect with thousands of freelancers today.</p>
+                <a href="auth.html?mode=signup" class="btn btn-large" id="communityCtaAction">Create Free Account</a>
             </div>
         </section>
     </main>
+
+    <!-- Image Lightbox Modal -->
+    <div class="community-modal" id="communityLightboxModal" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+        <div class="community-modal-backdrop" data-close-modal></div>
+        <div class="community-modal-box community-lightbox-box">
+            <div class="community-modal-head">
+                <span id="lightboxTitle">Image Preview</span>
+                <div class="community-modal-actions">
+                    <a href="#" id="lightboxDownloadLink" download class="btn btn-small btn-outline"><i class="fas fa-download"></i> Download</a>
+                    <button type="button" class="community-modal-close" data-close-modal aria-label="Close preview"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="community-lightbox-body">
+                <img id="lightboxImg" src="" alt="Post image preview">
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="community-modal" id="communityConfirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="community-modal-backdrop" data-close-confirm></div>
+        <div class="community-modal-box community-confirm-box">
+            <h3 id="confirmModalTitle">Delete Post</h3>
+            <p id="confirmModalMessage">Are you sure you want to remove this post? This action cannot be undone.</p>
+            <div class="community-confirm-actions">
+                <button type="button" class="btn btn-small btn-outline" data-close-confirm>Cancel</button>
+                <button type="button" class="btn btn-small btn-danger" id="confirmDeleteActionBtn">Delete</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Footer -->
     <footer>
@@ -649,7 +683,7 @@
                     <h3>Quick Links</h3>
                     <ul>
                         <li><a href="../index.html">Home</a></li>
-                        <li><a href='resources.html'>Resources</a></li>
+                        <li><a href="resources.html">Resources</a></li>
                         <li><a href="digital-product-store.html">Store</a></li>
                         <li><a href="education-hubb.html">Education Hub</a></li>
                         <li><a href="content-creationn.html">Content Creation</a></li>
@@ -685,69 +719,6 @@
     </footer>
 
     <script src="../js/script.js"></script>
-    <script>
-        // Community Page Specific JavaScript
-        document.addEventListener('DOMContentLoaded', function() {
-            // Platform Tab Switching
-            const tabBtns = document.querySelectorAll('.platform-tabs .tab-btn');
-            const platformSections = document.querySelectorAll('.platform-section');
-            
-            tabBtns.forEach(btn => {
-                btn.addEventListener('click', function() {
-                    // Remove active class from all buttons and sections
-                    tabBtns.forEach(btn => btn.classList.remove('active'));
-                    platformSections.forEach(section => section.classList.remove('active'));
-                    
-                    // Add active class to clicked button
-                    this.classList.add('active');
-                    
-                    // Show corresponding section
-                    const tabId = this.getAttribute('data-tab');
-                    document.getElementById(tabId).classList.add('active');
-                });
-            });
-            
-            // Testimonial Slider
-            const testimonials = document.querySelectorAll('.testimonial');
-            const dots = document.querySelectorAll('.dot');
-            const prevBtn = document.querySelector('.slider-prev');
-            const nextBtn = document.querySelector('.slider-next');
-            let currentIndex = 0;
-            
-            function showTestimonial(index) {
-                testimonials.forEach(testimonial => testimonial.classList.remove('active'));
-                dots.forEach(dot => dot.classList.remove('active'));
-                
-                testimonials[index].classList.add('active');
-                dots[index].classList.add('active');
-                currentIndex = index;
-            }
-            
-            dots.forEach((dot, index) => {
-                dot.addEventListener('click', () => showTestimonial(index));
-            });
-            
-            prevBtn.addEventListener('click', () => {
-                let newIndex = currentIndex - 1;
-                if (newIndex < 0) newIndex = testimonials.length - 1;
-                showTestimonial(newIndex);
-            });
-            
-            nextBtn.addEventListener('click', () => {
-                let newIndex = currentIndex + 1;
-                if (newIndex >= testimonials.length) newIndex = 0;
-                showTestimonial(newIndex);
-            });
-            
-            // Auto-rotate testimonials
-            setInterval(() => {
-                let newIndex = currentIndex + 1;
-                if (newIndex >= testimonials.length) newIndex = 0;
-                showTestimonial(newIndex);
-            }, 5000);
-        });
-    </script>
+    <script src="../js/community.js"></script>
 </body>
-
-<!-- Mirrored from https://freelancerscolony.netlify.app/html/community by HTTrack Website Copier/3.x [XR&CO], Tue, 01 Dec 2026 22:55:19 GMT -->
 </html>
