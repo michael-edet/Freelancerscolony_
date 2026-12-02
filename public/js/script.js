@@ -10,6 +10,95 @@
   }
 })();
 
+// Branded Page Loader (matches Planet Play loader structure & timing, themed for light/dark)
+(function initPageLoader() {
+  if (document.querySelector('.fc-page-loader')) return;
+
+  const isHtmlSubpage = /\/html\/[^/]*$/i.test(window.location.pathname);
+  const LOGO_PATH = isHtmlSubpage ? '../image/20250705_210026.png' : 'image/20250705_210026.png';
+  const MIN_DISPLAY_TIME = 2000;
+  const MAX_DISPLAY_TIME = 5000;
+
+  const loader = document.createElement('div');
+  loader.className = 'fc-page-loader';
+  loader.setAttribute('role', 'status');
+  loader.setAttribute('aria-live', 'polite');
+  loader.setAttribute('aria-label', "Loading Freelancer's Colony");
+
+  const content = document.createElement('div');
+  content.className = 'fc-loader-content';
+
+  const logoContainer = document.createElement('div');
+  logoContainer.className = 'fc-loader-logo-container';
+
+  const logoImg = document.createElement('img');
+  logoImg.src = LOGO_PATH;
+  logoImg.alt = "Freelancer's Colony";
+  logoImg.className = 'fc-loader-logo-image';
+  logoContainer.appendChild(logoImg);
+
+  const dotsWrap = document.createElement('div');
+  dotsWrap.className = 'fc-loader-dots';
+  for (let i = 0; i < 4; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'fc-loader-dot';
+    dotsWrap.appendChild(dot);
+  }
+
+  const loadingText = document.createElement('div');
+  loadingText.className = 'fc-loader-text';
+  loadingText.textContent = 'LOADING';
+
+  content.appendChild(logoContainer);
+  content.appendChild(dotsWrap);
+  content.appendChild(loadingText);
+  loader.appendChild(content);
+
+  const mountLoader = () => {
+    if (document.body && !loader.parentNode) {
+      document.body.prepend(loader);
+    }
+  };
+
+  if (document.body) {
+    mountLoader();
+  } else {
+    document.addEventListener('DOMContentLoaded', mountLoader, { once: true });
+  }
+
+  const startTime = Date.now();
+  let loaderHidden = false;
+
+  function hideLoader() {
+    if (loaderHidden) return;
+
+    const elapsed = Date.now() - startTime;
+    const remaining = MIN_DISPLAY_TIME - elapsed;
+
+    if (remaining > 0) {
+      setTimeout(hideLoader, remaining);
+      return;
+    }
+
+    loaderHidden = true;
+    loader.classList.add('hidden');
+
+    setTimeout(() => {
+      if (loader.parentNode) {
+        loader.parentNode.removeChild(loader);
+      }
+    }, 500);
+  }
+
+  if (document.readyState === 'complete') {
+    hideLoader();
+  } else {
+    window.addEventListener('load', hideLoader, { once: true });
+  }
+
+  setTimeout(hideLoader, MAX_DISPLAY_TIME);
+})();
+
 document.addEventListener('DOMContentLoaded', function() {
   // Mobile Menu Display Toggle (#mobileMenu and .mobile-menu)
   const menuIcon = document.getElementById('menuIcon') || document.querySelector('.menu-icon');
