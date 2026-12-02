@@ -22,6 +22,10 @@ body {
     overflow-x: hidden;
 }
 
+input, textarea, select, button {
+    font-family: inherit;
+}
+
 .container {
     width: 90%;
     max-width: 1200px;
@@ -5194,6 +5198,188 @@ blockquote cite {
     }
 }
 
+/* Detail Price Card & Redesigned Comment Cards */
+.post-header .lead {
+    color: var(--dark-gray);
+    max-width: 800px;
+    margin-bottom: 20px;
+}
+
+.detail-price-card {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin: 0 0 30px;
+}
+
+.detail-price-label {
+    font-size: 0.9rem;
+    color: var(--dark-gray);
+    display: block;
+}
+
+.detail-price-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--secondary-color);
+}
+
+.detail-original-price {
+    text-decoration: line-through;
+    color: #64748b;
+    margin-left: 10px;
+}
+
+.detail-discount-badge {
+    background-color: rgba(255, 107, 0, 0.14);
+    color: var(--secondary-color);
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-left: 10px;
+}
+
+.post-detail-page .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.post-detail-page .comment {
+    display: block;
+    background-color: var(--white-color);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    padding: 24px;
+    margin: 0;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+    transition: var(--transition);
+}
+
+.post-detail-page .comment:hover {
+    border-color: rgba(255, 107, 0, 0.35);
+}
+
+.post-detail-page .comment-author {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.comment-avatar-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff6b00 0%, #e05200 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(255, 107, 0, 0.25);
+}
+
+.comment-author-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.comment-name-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.post-detail-page .comment-author h4 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.comment-role-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 4px;
+    background-color: rgba(255, 107, 0, 0.12);
+    color: var(--secondary-color);
+}
+
+.post-detail-page .comment-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.post-detail-page .comment-content {
+    margin-bottom: 14px;
+    line-height: 1.7;
+    color: #334155;
+}
+
+.post-detail-page .comment-content p {
+    margin: 0;
+    font-size: 0.98rem;
+}
+
+.post-detail-page .comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.comment-action-btn {
+    background: transparent;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: var(--transition);
+}
+
+.comment-action-btn:hover,
+.comment-action-btn.liked {
+    border-color: var(--secondary-color);
+    color: var(--secondary-color);
+    background-color: rgba(255, 107, 0, 0.08);
+}
+
+@media (max-width: 576px) {
+    .post-detail-page .comment {
+        padding: 18px;
+    }
+
+    .comment-avatar-badge {
+        width: 40px;
+        height: 40px;
+        font-size: 0.86rem;
+    }
+}
+
 /* Global Dark Theme */
 html[data-theme="dark"] body {
     background-color: #0e1014;
@@ -5205,7 +5391,14 @@ html[data-theme="dark"] h2,
 html[data-theme="dark"] h3,
 html[data-theme="dark"] h4,
 html[data-theme="dark"] h5,
-html[data-theme="dark"] h6 {
+html[data-theme="dark"] h6,
+html[data-theme="dark"] .post-content h2,
+html[data-theme="dark"] .post-content h3,
+html[data-theme="dark"] .cta-content,
+html[data-theme="dark"] .cta-content h2,
+html[data-theme="dark"] .comment-form h3,
+html[data-theme="dark"] .comment-header h4,
+html[data-theme="dark"] .post-detail-page .comment-author h4 {
     color: #f9fafb;
 }
 
@@ -5213,25 +5406,109 @@ html[data-theme="dark"] p,
 html[data-theme="dark"] li,
 html[data-theme="dark"] label,
 html[data-theme="dark"] .lead,
+html[data-theme="dark"] .post-header .lead,
+html[data-theme="dark"] .post-content .lead,
+html[data-theme="dark"] .intro,
+html[data-theme="dark"] .section-subtitle,
+html[data-theme="dark"] .small-text,
 html[data-theme="dark"] .blog-excerpt,
+html[data-theme="dark"] .blog-meta,
+html[data-theme="dark"] .video-info p,
+html[data-theme="dark"] .video-meta,
+html[data-theme="dark"] .podcast-excerpt,
+html[data-theme="dark"] .podcast-meta,
 html[data-theme="dark"] .post-meta,
+html[data-theme="dark"] .post-date,
+html[data-theme="dark"] .post-reading-time,
+html[data-theme="dark"] .post-info p,
 html[data-theme="dark"] .breadcrumbs,
 html[data-theme="dark"] .breadcrumbs a,
+html[data-theme="dark"] .image-caption,
+html[data-theme="dark"] blockquote,
+html[data-theme="dark"] blockquote cite,
 html[data-theme="dark"] .faq-answer,
 html[data-theme="dark"] .author-info p,
+html[data-theme="dark"] .author-role,
 html[data-theme="dark"] .testimonial-author span,
 html[data-theme="dark"] .post-author span,
 html[data-theme="dark"] .service-card p,
+html[data-theme="dark"] .service-features li,
 html[data-theme="dark"] .resource-card p,
+html[data-theme="dark"] .resource-meta,
 html[data-theme="dark"] .product-card p,
+html[data-theme="dark"] .product-info p,
+html[data-theme="dark"] .category-card p,
+html[data-theme="dark"] .premium-card p,
+html[data-theme="dark"] .original-price,
+html[data-theme="dark"] .premium-price .original-price,
 html[data-theme="dark"] .course-card p,
+html[data-theme="dark"] .course-info p,
+html[data-theme="dark"] .course-meta,
 html[data-theme="dark"] .tutorial-card p,
+html[data-theme="dark"] .tutorial-info p,
+html[data-theme="dark"] .tutorial-meta,
 html[data-theme="dark"] .workshop-card p,
+html[data-theme="dark"] .workshop-info p,
+html[data-theme="dark"] .workshop-meta,
 html[data-theme="dark"] .news-card p,
+html[data-theme="dark"] .news-info p,
+html[data-theme="dark"] .news-content p,
+html[data-theme="dark"] .news-date,
 html[data-theme="dark"] .featured-news-card p,
+html[data-theme="dark"] .featured-content p,
 html[data-theme="dark"] .benefit-card p,
-html[data-theme="dark"] .platform-card p {
-    color: #c2c8d4;
+html[data-theme="dark"] .platform-card p,
+html[data-theme="dark"] .platform-info p,
+html[data-theme="dark"] .platform-stats,
+html[data-theme="dark"] .platform-features li,
+html[data-theme="dark"] .community-features li,
+html[data-theme="dark"] .about-content p,
+html[data-theme="dark"] .tool-platform,
+html[data-theme="dark"] .tool-rating,
+html[data-theme="dark"] .detail-price-label,
+html[data-theme="dark"] .detail-original-price,
+html[data-theme="dark"] .comment-date,
+html[data-theme="dark"] .comment-actions a,
+html[data-theme="dark"] .reply-link,
+html[data-theme="dark"] .like-link,
+html[data-theme="dark"] .post-detail-page .comment-date,
+html[data-theme="dark"] .post-detail-page .comment-content,
+html[data-theme="dark"] .post-detail-page .comment-content p,
+html[data-theme="dark"] .footer-col p,
+html[data-theme="dark"] .footer-col ul li a,
+html[data-theme="dark"] .contact-info li,
+html[data-theme="dark"] .footer-bottom p {
+    color: #c7cdd9;
+}
+
+html[data-theme="dark"] .post-detail-page .comment-content,
+html[data-theme="dark"] .post-detail-page .comment-content p,
+html[data-theme="dark"] .post-content p,
+html[data-theme="dark"] .post-content li,
+html[data-theme="dark"] .intro {
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .hero-content h1,
+html[data-theme="dark"] .resources-hero h1,
+html[data-theme="dark"] .store-hero h1,
+html[data-theme="dark"] .education-hero h1,
+html[data-theme="dark"] .content-hero h1,
+html[data-theme="dark"] .news-hero h1,
+html[data-theme="dark"] .community-hero h1 {
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .hero-content p,
+html[data-theme="dark"] .resources-hero p,
+html[data-theme="dark"] .store-hero p,
+html[data-theme="dark"] .education-hero p,
+html[data-theme="dark"] .content-hero p,
+html[data-theme="dark"] .news-hero p,
+html[data-theme="dark"] .community-hero p,
+html[data-theme="dark"] .newsletter p,
+html[data-theme="dark"] .resources-newsletter p {
+    color: #e5e7eb;
 }
 
 html[data-theme="dark"] .orange-text {
@@ -5257,7 +5534,8 @@ html[data-theme="dark"] .mobile-menu ul li a {
 html[data-theme="dark"] .navbar .nav-links a:hover,
 html[data-theme="dark"] .navbar .nav-links a.active,
 html[data-theme="dark"] .mobile-menu ul li a:hover,
-html[data-theme="dark"] .mobile-menu ul li a.active {
+html[data-theme="dark"] .mobile-menu ul li a.active,
+html[data-theme="dark"] .footer-col ul li a:hover {
     color: var(--secondary-color);
 }
 
@@ -5304,6 +5582,7 @@ html[data-theme="dark"] .education,
 html[data-theme="dark"] .content,
 html[data-theme="dark"] .extra-services,
 html[data-theme="dark"] .news,
+html[data-theme="dark"] .news-updates,
 html[data-theme="dark"] .featured-products,
 html[data-theme="dark"] .all-products,
 html[data-theme="dark"] .product-categories,
@@ -5313,6 +5592,7 @@ html[data-theme="dark"] .post-header,
 html[data-theme="dark"] .comments-section,
 html[data-theme="dark"] .community-platforms,
 html[data-theme="dark"] .testimonials,
+html[data-theme="dark"] .community-testimonials,
 html[data-theme="dark"] .contact-section,
 html[data-theme="dark"] .categories-section,
 html[data-theme="dark"] .blog-posts,
@@ -5331,13 +5611,19 @@ html[data-theme="dark"] .workshops {
 }
 
 html[data-theme="dark"] .store,
+html[data-theme="dark"] .content-creation,
 html[data-theme="dark"] .about,
 html[data-theme="dark"] .author-bio,
 html[data-theme="dark"] .resource-categories,
 html[data-theme="dark"] .news-categories,
 html[data-theme="dark"] .community-stats,
 html[data-theme="dark"] .store-search-status,
+html[data-theme="dark"] .store-testimonials,
+html[data-theme="dark"] .benefits,
+html[data-theme="dark"] .community-benefits,
+html[data-theme="dark"] .platform-tabs,
 html[data-theme="dark"] .newsletter,
+html[data-theme="dark"] .resources-newsletter,
 html[data-theme="dark"] .featured-tool,
 html[data-theme="dark"] .tool-benefits {
     background-color: #151821;
@@ -5372,6 +5658,7 @@ html[data-theme="dark"] .featured-news-card,
 html[data-theme="dark"] .platform-card,
 html[data-theme="dark"] .service-card,
 html[data-theme="dark"] .testimonial-card,
+html[data-theme="dark"] .testimonial,
 html[data-theme="dark"] .benefit-card,
 html[data-theme="dark"] .category-card,
 html[data-theme="dark"] .tool-card,
@@ -5379,36 +5666,113 @@ html[data-theme="dark"] .author-card,
 html[data-theme="dark"] .bio-card,
 html[data-theme="dark"] .faq-item,
 html[data-theme="dark"] .comment,
+html[data-theme="dark"] .post-detail-page .comment,
 html[data-theme="dark"] .comment-form,
 html[data-theme="dark"] .contact-page-form,
 html[data-theme="dark"] .related-card,
 html[data-theme="dark"] .post-card,
 html[data-theme="dark"] .premium-card,
 html[data-theme="dark"] .cta-box,
+html[data-theme="dark"] .cta-card,
 html[data-theme="dark"] .conclusion,
 html[data-theme="dark"] .key-takeaway,
 html[data-theme="dark"] .tip-box,
-html[data-theme="dark"] .highlight-card {
+html[data-theme="dark"] .highlight-card,
+html[data-theme="dark"] .stats-item,
+html[data-theme="dark"] .quote-box,
+html[data-theme="dark"] .content-toc,
+html[data-theme="dark"] .notice,
+html[data-theme="dark"] .slider-prev,
+html[data-theme="dark"] .slider-next {
     background-color: #1b1f2a;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .comments-list {
+    background-color: #151821;
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
-html[data-theme="dark"] .faq-question {
+html[data-theme="dark"] .post-detail-page .comments-list {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .post-detail-page .comment:hover {
+    border-color: rgba(255, 107, 0, 0.45);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .comment-role-pill {
+    background-color: rgba(255, 107, 0, 0.16);
+    color: #ff944d;
+}
+
+html[data-theme="dark"] .post-detail-page .comment-actions {
+    border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .comment-action-btn {
+    background-color: #242938;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .comment-action-btn:hover,
+html[data-theme="dark"] .comment-action-btn.liked {
+    background-color: rgba(255, 107, 0, 0.18);
+    border-color: var(--secondary-color);
+    color: #ff944d;
+}
+
+html[data-theme="dark"] .faq-question,
+html[data-theme="dark"] .sharing-label,
+html[data-theme="dark"] .tags span {
     color: #f3f4f6;
 }
 
-html[data-theme="dark"] .faq-answer {
-    border-top-color: rgba(255, 255, 255, 0.08);
+html[data-theme="dark"] .faq-question:hover,
+html[data-theme="dark"] .faq-item.open .faq-question {
+    color: var(--secondary-color);
+}
+
+html[data-theme="dark"] .testimonial-content p,
+html[data-theme="dark"] .store-search-status p {
+    color: #d1d5db;
+}
+
+html[data-theme="dark"] .faq-answer,
+html[data-theme="dark"] .post-share,
+html[data-theme="dark"] .post-actions,
+html[data-theme="dark"] .comment-reply {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .play-btn {
+    background-color: rgba(17, 20, 29, 0.85);
+    color: var(--secondary-color);
+}
+
+html[data-theme="dark"] .dot {
+    background-color: #3a4256;
+}
+
+html[data-theme="dark"] .dot.active {
+    background-color: var(--secondary-color);
 }
 
 html[data-theme="dark"] .author-social a,
 html[data-theme="dark"] .social-links a,
+html[data-theme="dark"] .page-nav,
 html[data-theme="dark"] .page-numbers a,
 html[data-theme="dark"] .tab-btn,
 html[data-theme="dark"] .content-tab-btn,
 html[data-theme="dark"] .category-tab,
-html[data-theme="dark"] .tags a {
+html[data-theme="dark"] .tags a,
+html[data-theme="dark"] .tag {
     background-color: #242938;
     color: #e5e7eb;
     border-color: rgba(255, 255, 255, 0.12);
@@ -5416,6 +5780,7 @@ html[data-theme="dark"] .tags a {
 
 html[data-theme="dark"] .author-social a:hover,
 html[data-theme="dark"] .social-links a:hover,
+html[data-theme="dark"] .page-nav:hover,
 html[data-theme="dark"] .page-numbers a:hover,
 html[data-theme="dark"] .page-numbers a.active,
 html[data-theme="dark"] .tab-btn:hover,
@@ -5424,21 +5789,35 @@ html[data-theme="dark"] .content-tab-btn:hover,
 html[data-theme="dark"] .content-tab-btn.active,
 html[data-theme="dark"] .category-tab:hover,
 html[data-theme="dark"] .category-tab.active,
-html[data-theme="dark"] .tags a:hover {
+html[data-theme="dark"] .tags a:hover,
+html[data-theme="dark"] .tag:hover {
     background-color: var(--secondary-color);
     border-color: var(--secondary-color);
     color: #ffffff;
 }
 
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .social-share,
+html[data-theme="dark"] .platform-icon,
+html[data-theme="dark"] .author-badge,
+html[data-theme="dark"] .resource-badge,
+html[data-theme="dark"] .premium-badge,
+html[data-theme="dark"] .workshop-date,
+html[data-theme="dark"] .workshop-date span,
+html[data-theme="dark"] .fc-chatbot-msg.user .fc-chatbot-bubble,
+html[data-theme="dark"] .fc-chatbot-msg.user .fc-chatbot-bubble p {
+    color: #ffffff;
+}
+
 html[data-theme="dark"] .btn-outline {
-    color: var(--secondary-color) !important;
-    border-color: var(--secondary-color) !important;
+    color: var(--secondary-color);
+    border-color: var(--secondary-color);
     background-color: transparent;
 }
 
 html[data-theme="dark"] .btn-outline:hover {
-    background-color: var(--secondary-color) !important;
-    color: #ffffff !important;
+    background-color: var(--secondary-color);
+    color: #ffffff;
 }
 
 html[data-theme="dark"] .btn:hover {
@@ -5451,7 +5830,9 @@ html[data-theme="dark"] textarea,
 html[data-theme="dark"] select,
 html[data-theme="dark"] .search-box input,
 html[data-theme="dark"] .news-hero .search-box input,
-html[data-theme="dark"] .store-hero .search-box input {
+html[data-theme="dark"] .store-hero .search-box input,
+html[data-theme="dark"] .filter-options select,
+html[data-theme="dark"] .sort-options select {
     background-color: #12151e;
     color: #f3f4f6;
     border: 1px solid rgba(255, 255, 255, 0.16);

@@ -61,7 +61,7 @@
 
                 <div class="post-meta" id="detailMeta"></div>
                 <h1 class="post-title" id="detailTitle">Loading Details...</h1>
-                <p class="lead" id="detailLead" style="color: var(--dark-gray); max-width: 800px; margin-bottom: 20px;"></p>
+                <p class="lead" id="detailLead"></p>
 
                 <div class="post-author">
                     <img src="../image/20250705_210026.png" alt="Michael Edet">
@@ -75,7 +75,7 @@
 
         <section class="featured-image" id="detailFeaturedWrap">
             <div class="container">
-                <img id="detailImage" src="https://via.placeholder.com/800x420" alt="Featured Item">
+                <img id="detailImage" src="../image/20250705_210915.png" alt="Featured Item">
                 <p class="image-caption" id="detailCaption"></p>
             </div>
         </section>
@@ -162,18 +162,28 @@
                 </form>
 
                 <div class="comments-list" id="detailCommentsList">
-                    <div class="comment">
+                    <article class="comment">
                         <div class="comment-author">
-                            <img src="https://via.placeholder.com/50" alt="Sarah J.">
-                            <div>
-                                <h4>Sarah J.</h4>
-                                <span class="comment-date">June 2023</span>
+                            <span class="comment-avatar-badge" aria-hidden="true">SJ</span>
+                            <div class="comment-author-meta">
+                                <div class="comment-name-row">
+                                    <h4>Sarah J.</h4>
+                                    <span class="comment-role-pill">Community Member</span>
+                                </div>
+                                <span class="comment-date"><i class="far fa-clock" aria-hidden="true"></i> June 2023</span>
                             </div>
                         </div>
                         <div class="comment-content">
                             <p>Super practical breakdown—this saved me hours when setting up my freelance workflow!</p>
                         </div>
-                    </div>
+                        <div class="comment-actions">
+                            <button type="button" class="comment-action-btn like-link" aria-pressed="false">
+                                <i class="far fa-thumbs-up" aria-hidden="true"></i>
+                                <span>Helpful</span>
+                                <span class="like-count">4</span>
+                            </button>
+                        </div>
+                    </article>
                 </div>
             </div>
         </section>

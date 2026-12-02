@@ -1632,7 +1632,7 @@
           <p>Explore our digital blueprints, templates, courses, and marketing toolkits to get started.</p>
           <div class="cta-buttons">
             <a href="digital-product-store.html" class="btn">Browse Digital Store</a>
-            <a href="resources.html" class="btn btn-outline" style="color: var(--primary-color); border-color: var(--primary-color);">Free Resources</a>
+            <a href="resources.html" class="btn btn-outline">Free Resources</a>
           </div>
         </div>`;
     } else {
@@ -1651,7 +1651,7 @@
                 </div>
               </div>
               <div style="display:flex; gap:10px; align-items:center;">
-                <a href="detail.html?type=product&id=${encodeURIComponent(item.id)}" class="btn btn-small btn-outline" style="color: var(--primary-color); border-color: var(--primary-color);">View</a>
+                <a href="detail.html?type=product&id=${encodeURIComponent(item.id)}" class="btn btn-small btn-outline">View</a>
                 <button type="button" class="btn btn-small remove-cart-item" data-index="${idx}">Remove</button>
               </div>
             </div>`;
@@ -1667,7 +1667,7 @@
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn" id="checkoutCartBtn">Complete Order</button>
-            <button type="button" class="btn btn-outline" id="clearCartBtn" style="color: var(--primary-color); border-color: var(--primary-color);">Clear Cart</button>
+            <button type="button" class="btn btn-outline" id="clearCartBtn">Clear Cart</button>
           </div>
         </div>
         <div id="cartActionNotice"></div>
@@ -1811,7 +1811,7 @@
         const cfg = TYPE_CONFIG[t] || TYPE_CONFIG.news;
         return `
           <div class="post-card">
-            <img src="${item.image || 'https://via.placeholder.com/400x250'}" alt="${item.title}">
+            <img src="${item.image || '../image/20250705_210915.png'}" alt="${item.title}">
             <div class="post-info">
               <span class="post-date orange-text">${cfg.badge}${item.price ? ' • ' + item.price : ''}</span>
               <h3>${item.title}</h3>
@@ -1864,7 +1864,7 @@
     const featuredImg = document.getElementById('detailImage');
     const featuredCaption = document.getElementById('detailCaption');
     featuredWrap.style.display = 'block';
-    featuredImg.src = item.image || 'https://via.placeholder.com/800x420';
+    featuredImg.src = item.image || '../image/20250705_210915.png';
     featuredImg.alt = item.title;
     featuredCaption.textContent = `${cfg.label} — ${item.title}`;
 
@@ -1873,16 +1873,16 @@
 
     if (item.price) {
       html += `
-        <div class="tool-card" style="align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0 0 30px;">
+        <div class="tool-card detail-price-card">
           <div>
-            <span style="font-size:0.9rem; color:var(--dark-gray); display:block;">Price</span>
-            <span style="font-size:2rem; font-weight:700; color:var(--secondary-color);">${item.price}</span>
-            ${item.originalPrice ? `<span style="text-decoration:line-through; color:#777; margin-left:10px;">${item.originalPrice}</span>` : ''}
-            ${item.discount ? `<span style="background:#ffeb3b; color:#000; padding:2px 8px; border-radius:3px; font-size:0.8rem; font-weight:700; margin-left:10px;">${item.discount}</span>` : ''}
+            <span class="detail-price-label">Price</span>
+            <span class="detail-price-value">${item.price}</span>
+            ${item.originalPrice ? `<span class="detail-original-price">${item.originalPrice}</span>` : ''}
+            ${item.discount ? `<span class="detail-discount-badge">${item.discount}</span>` : ''}
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn" id="primaryActionBtn">${item.ctaText || 'Get Access'}</button>
-            <a href="${cfg.backUrl}" class="btn btn-outline" style="color:var(--primary-color); border-color:var(--primary-color);">Back to ${cfg.backText}</a>
+            <a href="${cfg.backUrl}" class="btn btn-outline">Back to ${cfg.backText}</a>
           </div>
         </div>`;
     }
@@ -1925,7 +1925,7 @@
             ${item.ctaUrl
               ? `<a href="${item.ctaUrl}" class="btn">${item.ctaText}</a>`
               : `<button type="button" class="btn" id="primaryActionBtn">${item.ctaText || 'Open Now'}</button>`}
-            <a href="${cfg.backUrl}" class="btn btn-outline" style="color:var(--primary-color); border-color:var(--primary-color);">Back to ${cfg.backText}</a>
+            <a href="${cfg.backUrl}" class="btn btn-outline">Back to ${cfg.backText}</a>
           </div>
         </div>`;
     }
@@ -2095,6 +2095,24 @@
     // Comment form handling
     const commentForm = document.getElementById('detailCommentForm');
     const commentsList = document.getElementById('detailCommentsList');
+    if (commentsList) {
+      commentsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.comment-action-btn');
+        if (!btn) return;
+        const countEl = btn.querySelector('.like-count');
+        const iconEl = btn.querySelector('i');
+        const isLiked = btn.getAttribute('aria-pressed') === 'true';
+        const current = parseInt(countEl ? countEl.textContent || '0' : '0', 10) || 0;
+        btn.setAttribute('aria-pressed', isLiked ? 'false' : 'true');
+        btn.classList.toggle('liked', !isLiked);
+        if (countEl) countEl.textContent = String(isLiked ? Math.max(0, current - 1) : current + 1);
+        if (iconEl) {
+          iconEl.classList.toggle('far', isLiked);
+          iconEl.classList.toggle('fas', !isLiked);
+        }
+      });
+    }
+
     if (commentForm && commentsList) {
       commentForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -2102,18 +2120,37 @@
         const text = document.getElementById('commentText').value.trim();
         if (!name || !text) return;
 
-        const commentEl = document.createElement('div');
+        const initials = name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0].toUpperCase())
+          .join('') || 'FC';
+
+        const commentEl = document.createElement('article');
         commentEl.className = 'comment';
         commentEl.innerHTML = `
           <div class="comment-author">
-            <img src="https://via.placeholder.com/50" alt="${name}">
-            <div>
-              <h4>${name}</h4>
-              <span class="comment-date">Just now</span>
+            <span class="comment-avatar-badge" aria-hidden="true"></span>
+            <div class="comment-author-meta">
+              <div class="comment-name-row">
+                <h4></h4>
+                <span class="comment-role-pill">Community Member</span>
+              </div>
+              <span class="comment-date"><i class="far fa-clock" aria-hidden="true"></i> Just now</span>
             </div>
           </div>
           <div class="comment-content"><p></p></div>
+          <div class="comment-actions">
+            <button type="button" class="comment-action-btn like-link" aria-pressed="false">
+              <i class="far fa-thumbs-up" aria-hidden="true"></i>
+              <span>Helpful</span>
+              <span class="like-count">0</span>
+            </button>
+          </div>
         `;
+        commentEl.querySelector('.comment-avatar-badge').textContent = initials;
+        commentEl.querySelector('.comment-name-row h4').textContent = name;
         commentEl.querySelector('.comment-content p').textContent = text;
         commentsList.prepend(commentEl);
         commentForm.reset();
