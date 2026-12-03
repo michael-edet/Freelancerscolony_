@@ -27,6 +27,8 @@
                     <li><a href="education-hubb.html">Education Hub</a></li>
                     <li><a href="content-creationn.html">Content Creation</a></li>
                     <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="marketplace.html">Marketplace</a></li>
+                    <li><a href="messages.html">Messages</a></li>
                     <li><a href="community.html">Community</a></li>
                     <li><a href="about.html">About</a></li>
                 </ul>
@@ -43,6 +45,8 @@
                 <li><a href="education-hubb.html">Education Hub</a></li>
                 <li><a href="content-creationn.html">Content Creation</a></li>
                 <li><a href="news.html">News/Updates</a></li>
+                <li><a href="marketplace.html">Marketplace</a></li>
+                <li><a href="messages.html">Messages</a></li>
                 <li><a href="community.html">Community</a></li>
                 <li><a href="about.html">About</a></li>
             </ul>
@@ -107,7 +111,14 @@
                         </div>
 
                         <div class="member-identity-column">
-                            <p class="member-dossier-kicker">Freelancer Portfolio &amp; Curriculum Vitae</p>
+                            <div class="member-kicker-row">
+                                <p class="member-dossier-kicker" id="memberAccountTypeKicker">Freelancer Portfolio &amp; Curriculum Vitae</p>
+                                <a href="#memberReviewsSection" class="member-hero-rating-link" id="memberHeroRatingSummary">
+                                    <span class="stars-row" id="memberHeroStars" aria-hidden="true"></span>
+                                    <strong id="memberHeroRatingScore">New</strong>
+                                    <span id="memberHeroRatingCount">(0 reviews)</span>
+                                </a>
+                            </div>
                             <h1 class="member-classical-name" id="memberDisplayName">Loading Member...</h1>
                             <p class="member-headline-sub" id="memberHeadline"></p>
 
@@ -119,11 +130,14 @@
                                 <button type="button" class="btn" id="openHireModalBtn">
                                     <i class="fas fa-paper-plane" aria-hidden="true"></i> Request Proposal / Hire
                                 </button>
+                                <a href="messages.html" class="btn btn-outline" id="memberDirectMsgBtn">
+                                    <i class="fas fa-comment-dots" aria-hidden="true"></i> Message Directly
+                                </a>
                                 <a href="#memberPortfolioSection" class="btn btn-outline">
                                     <i class="fas fa-briefcase" aria-hidden="true"></i> View Portfolio
                                 </a>
-                                <a href="#memberRatesSection" class="btn btn-outline">
-                                    <i class="fas fa-calculator" aria-hidden="true"></i> Rates &amp; Estimator
+                                <a href="#memberReviewsSection" class="btn btn-outline">
+                                    <i class="fas fa-star" aria-hidden="true"></i> Star Reviews
                                 </a>
                             </div>
 
@@ -264,6 +278,77 @@
                         </div>
                     </div>
                     <div class="member-posts-grid" id="memberPostsGrid"></div>
+                </div>
+            </section>
+
+            <!-- Client & Collaborator Star Ratings & Trust Reviews -->
+            <section class="member-section member-reviews-section" id="memberReviewsSection">
+                <div class="container">
+                    <div class="member-section-head">
+                        <span class="section-roman">VII.</span>
+                        <div>
+                            <h2>Client &amp; Collaborator Star Reviews</h2>
+                            <p class="member-section-desc">Verified ratings and project feedback building client and collaborator trust.</p>
+                        </div>
+                    </div>
+
+                    <div class="reviews-overview-grid">
+                        <div class="reviews-summary-card" id="reviewsSummaryCard">
+                            <div class="reviews-big-score" id="reviewsBigScore">0.0</div>
+                            <div class="reviews-big-stars" id="reviewsBigStars" aria-label="Average rating"></div>
+                            <p class="reviews-total-label" id="reviewsTotalLabel">0 verified reviews</p>
+                            <div class="reviews-histogram" id="reviewsHistogram"></div>
+                        </div>
+
+                        <div class="reviews-form-card" id="memberReviewFormCard">
+                            <h3>Leave a Star Rating &amp; Review</h3>
+                            <p class="reviews-form-hint" id="reviewFormHint">Share authentic feedback about working or collaborating with this member.</p>
+                            <div id="reviewAuthNotice" class="profile-guest-notice" hidden>
+                                <p id="reviewAuthNoticeText">Sign in with a verified account to rate and review this member.</p>
+                                <div class="dashboard-inline-actions" id="reviewAuthLinks">
+                                    <a href="auth.html?mode=login" class="btn btn-small btn-outline">Login</a>
+                                    <a href="auth.html?mode=signup" class="btn btn-small">Sign Up</a>
+                                </div>
+                            </div>
+                            <form id="memberReviewForm" class="member-review-form">
+                                <div class="auth-field">
+                                    <label>Your Star Rating</label>
+                                    <div class="star-picker-row" id="reviewStarPicker" role="radiogroup" aria-label="Select star rating">
+                                        <button type="button" class="star-pick-btn active" data-star="1" aria-label="1 star"><i class="fas fa-star"></i></button>
+                                        <button type="button" class="star-pick-btn active" data-star="2" aria-label="2 stars"><i class="fas fa-star"></i></button>
+                                        <button type="button" class="star-pick-btn active" data-star="3" aria-label="3 stars"><i class="fas fa-star"></i></button>
+                                        <button type="button" class="star-pick-btn active" data-star="4" aria-label="4 stars"><i class="fas fa-star"></i></button>
+                                        <button type="button" class="star-pick-btn active" data-star="5" aria-label="5 stars"><i class="fas fa-star"></i></button>
+                                        <span class="star-picker-label" id="starPickerLabel">5 / 5 — Exceptional</span>
+                                    </div>
+                                </div>
+                                <div class="profile-form-grid">
+                                    <div class="auth-field">
+                                        <label for="revAuthorRole">Your Relationship</label>
+                                        <select id="revAuthorRole">
+                                            <option value="client">Client / Hiring Partner</option>
+                                            <option value="freelancer">Collaborator / Fellow Freelancer</option>
+                                            <option value="hybrid">Agency / Hybrid Partner</option>
+                                        </select>
+                                    </div>
+                                    <div class="auth-field">
+                                        <label for="revProjectTitle">Project / Collaboration (optional)</label>
+                                        <input type="text" id="revProjectTitle" maxlength="120" placeholder="e.g., SaaS Redesign Sprint">
+                                    </div>
+                                </div>
+                                <div class="auth-field">
+                                    <label for="revComment">Written Review</label>
+                                    <textarea id="revComment" rows="3" required maxlength="1200" placeholder="Describe delivery quality, communication reliability, and results..."></textarea>
+                                </div>
+                                <div class="profile-form-footer">
+                                    <button type="submit" class="btn btn-small" id="revSubmitBtn">Publish Star Review</button>
+                                    <span class="profile-save-feedback" id="revFeedback" aria-live="polite"></span>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="reviews-list" id="memberReviewsList"></div>
                 </div>
             </section>
         </div>

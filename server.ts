@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
+import http from 'http';
 import crypto from 'crypto';
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -435,6 +437,42 @@ async function startServer(): Promise<void> {
     res.status(mapped.status).json({ error: mapped.message });
   });
 
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true });
+
+  interface WsClientMeta {
+    uid: string;
+    name: string;
+    rooms: Set<string>;
+  }
+
+  const wsClients = new Map<WebSocket, WsClientMeta>();
+  const VALID_WS_ROOM_REGEX = /^[a-zA-Z0-9_\-:]{2,140}$/;
+
+  function getOnlineUidList(): string[] {
+    const uids = new Set<string>();
+    for (const meta of wsClients.values()) {
+      if (meta.uid) uids.add(meta.uid);
+    }
+    return Array.from(uids);
+  }
+
+  function broadcastPresence(): void {
+    const payload = JSON.stringify({
+      type: 'presence:list',
+      onlineUids: getOnlineUidList()
+    });
+    for (const [socket] of wsClients.entries()) {
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(payload);
+      }
+    }
+  }
+
+  app.get('/api/realtime/online', (_req: Request, res: Response) => {
+    res.json({ onlineUids: getOnlineUidList() });
+  });
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
@@ -450,7 +488,117 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.on('upgrade', (request, socket, head) => {
+    const rawUrl = request.url || '';
+    let pathname = '';
+    try {
+      pathname = new URL(rawUrl, `http://${request.headers.host || 'localhost'}`).pathname;
+    } catch {
+      pathname = rawUrl.split('?')[0];
+    }
+    if (pathname !== '/ws') {
+      return;
+    }
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      wss.emit('connection', ws);
+    });
+  });
+
+  wss.on('connection', (ws: WebSocket) => {
+    ws.on('message', async (rawData) => {
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(rawData.toString('utf8')) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      const type = typeof msg.type === 'string' ? msg.type : '';
+      if (type === 'auth') {
+        const token = typeof msg.token === 'string' ? msg.token.trim() : '';
+        const verified = await verifyFirebaseBearerToken(token ? `Bearer ${token}` : undefined);
+        if (!verified || !verified.emailVerified) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'auth:error', message: 'Email-verified session required.' }));
+          }
+          ws.close(4001, 'Unauthorized');
+          return;
+        }
+        const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 100) : 'Member';
+        const existing = wsClients.get(ws);
+        wsClients.set(ws, {
+          uid: verified.uid,
+          name: rawName || 'Member',
+          rooms: existing ? existing.rooms : new Set<string>()
+        });
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'auth:ok', uid: verified.uid, onlineUids: getOnlineUidList() }));
+        }
+        broadcastPresence();
+        return;
+      }
+
+      const sender = wsClients.get(ws);
+      if (!sender) return;
+
+      if (type === 'room:join' && typeof msg.roomId === 'string' && VALID_WS_ROOM_REGEX.test(msg.roomId)) {
+        sender.rooms.add(msg.roomId);
+        return;
+      }
+
+      if (type === 'room:leave' && typeof msg.roomId === 'string') {
+        sender.rooms.delete(msg.roomId);
+        return;
+      }
+
+      if (type === 'typing' && typeof msg.roomId === 'string' && VALID_WS_ROOM_REGEX.test(msg.roomId)) {
+        const out = JSON.stringify({
+          type: 'typing',
+          roomId: msg.roomId,
+          uid: sender.uid,
+          name: sender.name,
+          isTyping: Boolean(msg.isTyping)
+        });
+        for (const [peerSocket, peerMeta] of wsClients.entries()) {
+          if (peerSocket !== ws && peerSocket.readyState === WebSocket.OPEN && peerMeta.rooms.has(msg.roomId)) {
+            peerSocket.send(out);
+          }
+        }
+        return;
+      }
+
+      if (type === 'ping:message' && typeof msg.roomId === 'string' && VALID_WS_ROOM_REGEX.test(msg.roomId)) {
+        const targetSet = new Set(
+          Array.isArray(msg.targetUids)
+            ? msg.targetUids.filter((u): u is string => typeof u === 'string' && u.length <= 128).slice(0, 50)
+            : []
+        );
+        const out = JSON.stringify({
+          type: 'message:signal',
+          roomId: msg.roomId,
+          senderUid: sender.uid,
+          senderName: sender.name
+        });
+        for (const [peerSocket, peerMeta] of wsClients.entries()) {
+          if (
+            peerSocket !== ws &&
+            peerSocket.readyState === WebSocket.OPEN &&
+            (peerMeta.rooms.has(msg.roomId) || targetSet.has(peerMeta.uid))
+          ) {
+            peerSocket.send(out);
+          }
+        }
+      }
+    });
+
+    ws.on('close', () => {
+      if (wsClients.delete(ws)) {
+        broadcastPresence();
+      }
+    });
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }

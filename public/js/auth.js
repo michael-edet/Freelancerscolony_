@@ -168,8 +168,17 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
+  function getSelectedSignupAccountType() {
+    const checked = document.querySelector('input[name="signupAccountType"]:checked');
+    const val = checked ? checked.value : 'freelancer';
+    return val === 'client' || val === 'hybrid' ? val : 'freelancer';
+  }
+
   googleLoginBtn?.addEventListener('click', () => handleGoogleAuth(googleLoginBtn));
-  googleSignupBtn?.addEventListener('click', () => handleGoogleAuth(googleSignupBtn));
+  googleSignupBtn?.addEventListener('click', () => {
+    window.FC_FIREBASE?.setPendingAccountType?.(getSelectedSignupAccountType());
+    handleGoogleAuth(googleSignupBtn);
+  });
 
   loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -206,6 +215,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const name = (document.getElementById('signupName')?.value || '').trim();
     const email = (document.getElementById('signupEmail')?.value || '').trim();
     const password = document.getElementById('signupPassword')?.value || '';
+    const accountType = getSelectedSignupAccountType();
     if (!name || !email || password.length < 6) {
       showFeedback('Please enter your name, a valid email, and a password of at least 6 characters.');
       return;
@@ -221,7 +231,7 @@ document.addEventListener('DOMContentLoaded', function() {
     signupSubmitBtn.innerHTML = '<span>Creating Account...</span> <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>';
 
     try {
-      await window.FC_FIREBASE.signUpWithEmail(name, email, password);
+      await window.FC_FIREBASE.signUpWithEmail(name, email, password, accountType);
       showFeedback('Account created! Redirecting to your Profile Dashboard...', 'success');
       redirectAfterAuth();
     } catch (err) {

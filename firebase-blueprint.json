@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Public-safe freelancer profile summary and dashboard preferences for a registered user.",
+      "description": "Public-safe freelancer or client profile summary and dashboard preferences for a registered user.",
       "type": "object",
       "properties": {
         "uid": {
@@ -19,7 +19,7 @@
         },
         "headline": {
           "type": "string",
-          "description": "Professional freelance headline",
+          "description": "Professional headline",
           "maxLength": 160
         },
         "bio": {
@@ -29,16 +29,21 @@
         },
         "skills": {
           "type": "array",
-          "description": "Up to 10 listed freelancer skills"
+          "description": "Up to 12 listed skills"
         },
         "hourlyRate": {
           "type": "number",
           "description": "Suggested hourly rate in USD"
         },
+        "accountType": {
+          "type": "string",
+          "enum": ["freelancer", "client", "hybrid"],
+          "description": "Whether the member participates as a freelancer, client, or both"
+        },
         "role": {
           "type": "string",
           "enum": ["member"],
-          "description": "Account role (locked to member on client create)"
+          "description": "Platform base role (locked to member on client create)"
         },
         "createdAt": {
           "type": "string",
@@ -291,7 +296,7 @@
     },
     "PublicProfile": {
       "title": "PublicProfile",
-      "description": "Visitor-viewable classical freelancer portfolio, career history, project case studies, rates, and social profile (strictly PII-isolated).",
+      "description": "Visitor-viewable freelancer/client profile, capacity, career history, portfolio projects, rates, and social profile (PII-isolated).",
       "type": "object",
       "properties": {
         "uid": {
@@ -304,6 +309,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["freelancer", "client", "hybrid"]
         },
         "headline": {
           "type": "string",
@@ -328,6 +337,13 @@
           "type": "string",
           "enum": ["available", "limited", "booked"]
         },
+        "capacityHoursPerWeek": {
+          "type": "integer"
+        },
+        "capacityNote": {
+          "type": "string",
+          "maxLength": 160
+        },
         "publicLocation": {
           "type": "string",
           "maxLength": 120
@@ -338,7 +354,7 @@
         },
         "skills": {
           "type": "array",
-          "description": "Up to 12 core freelance skills."
+          "description": "Up to 12 core freelance or hiring skills."
         },
         "hourlyRate": {
           "type": "number"
@@ -376,6 +392,168 @@
         }
       },
       "required": ["uid", "displayName", "skills", "hourlyRate", "visibility", "createdAt", "updatedAt"]
+    },
+    "ProfileReview": {
+      "title": "ProfileReview",
+      "description": "Verified star rating (1-5) and client/collaborator trust review left on a freelancer's public dossier.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorRole": { "type": "string", "enum": ["client", "freelancer", "hybrid", "member"] },
+        "projectTitle": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "targetUid", "authorUid", "authorName", "authorRole", "rating", "comment", "visibility", "createdAt", "updatedAt"]
+    },
+    "MarketplaceJob": {
+      "title": "MarketplaceJob",
+      "description": "Client project request or freelancer capacity availability listing on the Jobs & Talent Marketplace.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingType": { "type": "string", "enum": ["client_job", "freelancer_capacity"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerPhotoUrl": { "type": "string", "maxLength": 500 },
+        "ownerAccountType": { "type": "string", "enum": ["client", "freelancer", "hybrid"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["development", "design", "content", "marketing", "strategy", "video-audio", "other"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "budgetType": { "type": "string", "enum": ["fixed", "hourly", "retainer"] },
+        "budgetMin": { "type": "number" },
+        "budgetMax": { "type": "number" },
+        "weeklyHours": { "type": "integer" },
+        "timeline": { "type": "string", "maxLength": 80 },
+        "skillsRequired": { "type": "array", "description": "Up to 10 relevant skills or tags." },
+        "location": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "in_review", "closed"] },
+        "applicantsCount": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "listingType", "ownerUid", "ownerName", "ownerAccountType", "title", "category", "description", "budgetType", "budgetMin", "budgetMax", "weeklyHours", "skillsRequired", "status", "applicantsCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "JobProposal": {
+      "title": "JobProposal",
+      "description": "Proposal or inquiry submitted by a freelancer or client on a Marketplace listing.",
+      "type": "object",
+      "properties": {
+        "proposalId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "applicantAccountType": { "type": "string", "enum": ["freelancer", "client", "hybrid"] },
+        "coverLetter": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "proposedRate": { "type": "number" },
+        "availabilityNote": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proposalId", "listingId", "listingOwnerUid", "applicantUid", "applicantName", "applicantAccountType", "coverLetter", "proposedRate", "status", "createdAt", "updatedAt"]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "Private 1-on-1 direct conversation thread between two platform members.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantUids": { "type": "array", "description": "Exactly 2 participant UIDs" },
+        "participantNames": { "type": "array", "description": "Display names corresponding to participantUids" },
+        "participantPhotos": { "type": "array", "description": "Photo URLs corresponding to participantUids" },
+        "participantRoles": { "type": "array", "description": "Account types corresponding to participantUids" },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "lastSenderUid": { "type": "string", "maxLength": 128 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "participantUids", "participantNames", "lastMessage", "lastMessageAt", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Single message inside a private 1-on-1 direct chat.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantUids": { "type": "array", "description": "Exactly 2 participant UIDs copied from parent DirectChat" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "text": { "type": "string", "maxLength": 3000 },
+        "attachments": { "type": "array", "description": "Up to 4 uploaded image/audio/document attachments." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "chatId", "participantUids", "senderUid", "senderName", "text", "attachments", "createdAt", "updatedAt"]
+    },
+    "GroupChat": {
+      "title": "GroupChat",
+      "description": "Multi-user group chat room with role-based moderation and collaboration tools.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "topic": { "type": "string", "maxLength": 160 },
+        "pinnedNotice": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public", "invite"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedUids": { "type": "array", "description": "Up to 50 member UIDs for fast query membership matching." },
+        "memberCount": { "type": "integer" },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "lastSenderName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "name", "visibility", "createdByUid", "allowedUids", "memberCount", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Role-assigned membership record inside a GroupChat (admin, editor, moderator, contributor, member).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupVisibility": { "type": "string", "enum": ["public", "invite"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "accountType": { "type": "string", "enum": ["freelancer", "client", "hybrid", "member"] },
+        "groupRole": { "type": "string", "enum": ["admin", "editor", "moderator", "contributor", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "groupId", "adminUid", "groupVisibility", "displayName", "accountType", "groupRole", "joinedAt", "updatedAt"]
+    },
+    "GroupMessage": {
+      "title": "GroupMessage",
+      "description": "Message posted in a multi-user GroupChat room.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupVisibility": { "type": "string", "enum": ["public", "invite"] },
+        "allowedUids": { "type": "array", "description": "Up to 50 member UIDs for invite group read enforcement." },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "senderGroupRole": { "type": "string", "enum": ["admin", "editor", "moderator", "contributor", "member"] },
+        "text": { "type": "string", "maxLength": 3000 },
+        "attachments": { "type": "array", "description": "Up to 4 uploaded media/document attachments." },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "groupId", "groupVisibility", "allowedUids", "senderUid", "senderName", "senderGroupRole", "text", "attachments", "isPinned", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -405,7 +583,39 @@
     },
     "/publicProfiles/{userId}": {
       "schema": { "$ref": "#/entities/PublicProfile" },
-      "description": "Visitor-viewable classical freelancer career and portfolio profiles (no private PII)."
+      "description": "Visitor-viewable classical freelancer/client portfolio, capacity, and career profiles (no private PII)."
+    },
+    "/publicProfiles/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProfileReview" },
+      "description": "Verified star ratings (1-5) and client/collaborator trust reviews on public profiles."
+    },
+    "/marketplaceJobs/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceJob" },
+      "description": "Client project requests and freelancer weekly capacity listings."
+    },
+    "/marketplaceJobs/{listingId}/proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/JobProposal" },
+      "description": "Proposals and inquiries submitted against a Marketplace listing."
+    },
+    "/directChats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "Private 1-on-1 direct chat rooms between two verified users."
+    },
+    "/directChats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Messages belonging to a 1-on-1 direct chat room."
+    },
+    "/groupChats/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupChat" },
+      "description": "Multi-user group chat rooms with RBAC roles."
+    },
+    "/groupChats/{groupId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Group membership roster storing assigned role (admin, editor, moderator, contributor, member)."
+    },
+    "/groupChats/{groupId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/GroupMessage" },
+      "description": "Messages posted inside a multi-user group chat room."
     }
   }
 }

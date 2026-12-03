@@ -129,12 +129,15 @@ document.addEventListener('DOMContentLoaded', function() {
       cache[profile.uid] = {
         uid: profile.uid,
         displayName: profile.displayName,
+        accountType: profile.accountType || 'freelancer',
         headline: profile.headline || '',
         photoURL: profile.photoURL || '',
         bio: profile.bio || '',
         careerSummary: profile.careerSummary || '',
         yearsExperience: Number(profile.yearsExperience) || 0,
         availability: profile.availability || 'available',
+        capacityHoursPerWeek: Number(profile.capacityHoursPerWeek) || 0,
+        capacityNote: profile.capacityNote || '',
         publicLocation: profile.publicLocation || profile.location || '',
         languages: Array.isArray(profile.languages) ? profile.languages : ['English'],
         skills: Array.isArray(profile.skills) ? profile.skills : [],
@@ -743,10 +746,24 @@ document.addEventListener('DOMContentLoaded', function() {
         renderAvatarContainer(photoPreview, profile.photoURL || user.photoURL, nameToShow);
         updatePublicProfileLinks(user.uid, nameToShow);
 
+        const accountRoleLabel =
+          profile.accountType === 'client'
+            ? 'Client Member'
+            : profile.accountType === 'hybrid'
+              ? 'Freelancer & Client'
+              : 'Freelancer Member';
+        if (roleBadge) roleBadge.textContent = accountRoleLabel;
+
         if (photoUrlInput) photoUrlInput.value = profile.photoURL || '';
         document.getElementById('profDisplayName').value = profile.displayName || '';
+        const accSel = document.getElementById('profAccountType');
+        if (accSel) accSel.value = profile.accountType || 'freelancer';
         document.getElementById('profHeadline').value = profile.headline || '';
         document.getElementById('profAvailability').value = profile.availability || 'available';
+        const capHoursEl = document.getElementById('profCapacityHours');
+        if (capHoursEl) capHoursEl.value = String(profile.capacityHoursPerWeek ?? 25);
+        const capNoteEl = document.getElementById('profCapacityNote');
+        if (capNoteEl) capNoteEl.value = profile.capacityNote || '';
         document.getElementById('profYearsExp').value = profile.yearsExperience > 0 ? String(profile.yearsExperience) : '';
         document.getElementById('profHourlyRate').value = profile.hourlyRate > 0 ? String(profile.hourlyRate) : '';
         document.getElementById('profProjectRateMin').value = profile.projectRateMin > 0 ? String(profile.projectRateMin) : '';
@@ -831,9 +848,12 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       const updated = await window.FC_FIREBASE.saveProfile({
         displayName,
+        accountType: document.getElementById('profAccountType')?.value || 'freelancer',
         headline: document.getElementById('profHeadline')?.value || '',
         photoURL: photoUrlInput?.value || '',
         availability: document.getElementById('profAvailability')?.value || 'available',
+        capacityHoursPerWeek: document.getElementById('profCapacityHours')?.value ?? 25,
+        capacityNote: document.getElementById('profCapacityNote')?.value || '',
         yearsExperience: document.getElementById('profYearsExp')?.value || 0,
         hourlyRate: document.getElementById('profHourlyRate')?.value || 0,
         projectRateMin: document.getElementById('profProjectRateMin')?.value || 0,
@@ -857,6 +877,14 @@ document.addEventListener('DOMContentLoaded', function() {
       });
 
       writeMemberDirectoryCache(updated);
+      if (roleBadge) {
+        roleBadge.textContent =
+          updated.accountType === 'client'
+            ? 'Client Member'
+            : updated.accountType === 'hybrid'
+              ? 'Freelancer & Client'
+              : 'Freelancer Member';
+      }
       if (heroName) heroName.textContent = updated.displayName;
       if (heroHeadline) heroHeadline.textContent = updated.headline || updated.email;
       if (kpiRateValue) kpiRateValue.textContent = updated.hourlyRate > 0 ? `$${updated.hourlyRate}/hr` : 'Not set';

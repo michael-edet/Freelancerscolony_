@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct Messages &amp; Group Chats | Freelancer's Colony</title>
+    <meta name="description" content="Private 1-on-1 direct messaging and role-managed multi-user group chats for clients and freelancers on Freelancer's Colony.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="../js/fc-firebase.js"></script>
+</head>
+<body>
+    <!-- Fixed Header -->
+    <header class="fixed-header">
+        <div class="container">
+            <div class="logo">
+                <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
+            </div>
+            <nav class="navbar">
+                <ul class="nav-links">
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="digital-product-store.html">Store</a></li>
+                    <li><a href="education-hubb.html">Education Hub</a></li>
+                    <li><a href="content-creationn.html">Content Creation</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="marketplace.html">Marketplace</a></li>
+                    <li><a class="active" href="messages.html">Messages</a></li>
+                    <li><a href="community.html">Community</a></li>
+                    <li><a href="about.html">About</a></li>
+                </ul>
+                <div class="menu-icon" id="menuIcon">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </nav>
+        </div>
+        <div class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="resources.html">Resources</a></li>
+                <li><a href="digital-product-store.html">Store</a></li>
+                <li><a href="education-hubb.html">Education Hub</a></li>
+                <li><a href="content-creationn.html">Content Creation</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a href="marketplace.html">Marketplace</a></li>
+                <li><a class="active" href="messages.html">Messages</a></li>
+                <li><a href="community.html">Community</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="messages-page">
+        <div class="container messages-container">
+            <!-- Guest / Verification Gate -->
+            <section class="messages-gate-card" id="msgAuthGate">
+                <div class="messages-gate-icon"><i class="fas fa-comments" aria-hidden="true"></i></div>
+                <span class="marketplace-kicker">Direct &amp; Group Collaboration</span>
+                <h1 id="msgGateTitle">Real-Time <span class="orange-text">Messages &amp; Group Rooms</span></h1>
+                <p id="msgGateDesc">Sign in with an email-verified Freelancer's Colony account to start private 1-on-1 direct conversations or collaborate in role-managed group chat rooms with admins, editors, moderators, contributors, and members.</p>
+                <div class="messages-gate-actions">
+                    <a href="auth.html?redirect=messages.html" class="btn" id="msgGatePrimaryBtn">Sign In / Create Account</a>
+                    <a href="marketplace.html" class="btn btn-outline">Browse Marketplace</a>
+                </div>
+            </section>
+
+            <!-- Starter Showcase Notice (when opened from a demo showcase ?dm=...) -->
+            <div class="marketplace-notice" id="msgNoticeBanner" hidden role="status" aria-live="polite"></div>
+
+            <!-- Split Messaging Workspace -->
+            <section class="messages-shell" id="msgWorkspace" hidden>
+                <!-- Left Rail: 1-on-1 Direct | Group Chats | Discover -->
+                <aside class="messages-rail" id="msgRail" aria-label="Conversations and rooms">
+                    <div class="messages-rail-top">
+                        <div class="messages-rail-heading">
+                            <h2>Conversations</h2>
+                            <div class="messages-rail-actions">
+                                <button type="button" class="btn btn-small" id="openNewDmModalBtn" title="Start 1-on-1 Direct Message">
+                                    <i class="fas fa-user-plus" aria-hidden="true"></i> DM
+                                </button>
+                                <button type="button" class="btn btn-small btn-outline" id="openCreateGroupModalBtn" title="Create Multi-User Group">
+                                    <i class="fas fa-users" aria-hidden="true"></i> Group
+                                </button>
+                            </div>
+                        </div>
+                        <div class="messages-mode-tabs" role="tablist" aria-label="Messaging view">
+                            <button type="button" class="msg-mode-tab active" data-msg-mode="dm" role="tab" aria-selected="true">Direct (1:1)</button>
+                            <button type="button" class="msg-mode-tab" data-msg-mode="group" role="tab" aria-selected="false">Groups</button>
+                            <button type="button" class="msg-mode-tab" data-msg-mode="discover" role="tab" aria-selected="false">Discover</button>
+                        </div>
+                        <div class="mp-search-wrap msg-rail-search">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="msgRailSearch" maxlength="80" placeholder="Search threads, people, or groups...">
+                        </div>
+                    </div>
+                    <div class="messages-rail-list" id="msgRailList"></div>
+                </aside>
+
+                <!-- Center Active Conversation -->
+                <div class="messages-main" id="msgMain">
+                    <!-- Welcome Empty State -->
+                    <div class="messages-empty-state" id="msgEmptyState">
+                        <div class="messages-empty-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i></div>
+                        <h3>Select a Conversation or Start a Room</h3>
+                        <p>Keep 1-on-1 client &amp; freelancer direct threads separate from multi-user project groups, share media &amp; files in real time, and manage group permissions with clear team roles.</p>
+                        <div class="messages-empty-actions">
+                            <button type="button" class="btn btn-small" id="emptyNewDmBtn">
+                                <i class="fas fa-comment-dots" aria-hidden="true"></i> Start 1-on-1 Chat
+                            </button>
+                            <button type="button" class="btn btn-small btn-outline" id="emptyNewGroupBtn">
+                                <i class="fas fa-users-cog" aria-hidden="true"></i> Create Group Room
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Thread Panel -->
+                    <div class="messages-active-panel" id="msgActivePanel" hidden>
+                        <header class="msg-thread-head">
+                            <div class="msg-thread-identity">
+                                <button type="button" class="msg-mobile-back" id="msgBackToRailBtn" aria-label="Back to conversation list">
+                                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                </button>
+                                <div class="msg-thread-avatar-wrap" id="msgThreadAvatarWrap">
+                                    <span class="msg-avatar-initials" id="msgThreadAvatar">FC</span>
+                                    <span class="msg-online-dot" id="msgThreadOnlineDot" hidden></span>
+                                </div>
+                                <div class="msg-thread-meta">
+                                    <div class="msg-thread-title-row" id="msgThreadTitleRow"></div>
+                                    <p class="msg-thread-status" id="msgThreadStatus"></p>
+                                </div>
+                            </div>
+                            <div class="msg-thread-actions">
+                                <a href="#" class="btn btn-small btn-outline" id="msgPeerProfileLink" hidden>
+                                    <i class="fas fa-id-card" aria-hidden="true"></i> Dossier
+                                </a>
+                                <button type="button" class="btn btn-small btn-outline" id="msgToggleInfoBtn" hidden>
+                                    <i class="fas fa-users-cog" aria-hidden="true"></i> Group Info &amp; Roles
+                                </button>
+                            </div>
+                        </header>
+
+                        <!-- Group Pinned Banner -->
+                        <div class="msg-pinned-bar" id="msgPinnedBar" hidden></div>
+
+                        <!-- Messages Stream -->
+                        <div class="msg-stream" id="msgStream" aria-live="polite"></div>
+
+                        <!-- Pending Attachments & Upload Progress -->
+                        <div class="msg-composer-attachments" id="msgComposerAttachments" hidden></div>
+                        <div class="msg-upload-status" id="msgUploadStatus" hidden></div>
+
+                        <!-- Message Input Form -->
+                        <form class="msg-composer-form" id="msgComposerForm">
+                            <input type="file" id="msgFileInput" multiple accept="image/*,audio/*,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.zip" hidden>
+                            <button type="button" class="msg-composer-icon-btn" id="msgAttachBtn" title="Attach image, audio, video, or document (max 12 MB)">
+                                <i class="fas fa-paperclip" aria-hidden="true"></i>
+                            </button>
+                            <label class="msg-pin-toggle" id="msgPinCheckWrap" hidden title="Pin message as group announcement">
+                                <input type="checkbox" id="msgPinCheck">
+                                <span>Pin</span>
+                            </label>
+                            <textarea id="msgComposerInput" rows="1" maxlength="3000" placeholder="Write a message... (Enter to send, Shift+Enter for new line)"></textarea>
+                            <button type="submit" class="btn btn-small msg-send-btn" id="msgSendBtn" aria-label="Send message">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i> Send
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Drawer: Group Info, Settings & RBAC Members Roster -->
+                <aside class="messages-drawer" id="msgInfoDrawer" hidden aria-label="Group details and role permissions">
+                    <div class="msg-drawer-head">
+                        <h3>Group Info &amp; Roles</h3>
+                        <button type="button" class="community-modal-close" id="msgCloseInfoBtn" aria-label="Close group info panel">
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="msg-drawer-body">
+                        <!-- Role Guide Reference -->
+                        <div class="msg-role-banner" id="msgMyGroupRoleNote"></div>
+
+                        <!-- Editable Settings Form (RBAC gated) -->
+                        <form id="msgGroupEditForm" class="msg-drawer-section">
+                            <h4>Room Details</h4>
+                            <div class="auth-field">
+                                <label for="grpEditName">Group Name</label>
+                                <input type="text" id="grpEditName" maxlength="100" required>
+                            </div>
+                            <div class="auth-field">
+                                <label for="grpEditTopic">Topic / Sprint Focus</label>
+                                <input type="text" id="grpEditTopic" maxlength="160" placeholder="Current milestone or room focus">
+                            </div>
+                            <div class="auth-field">
+                                <label for="grpEditNotice">Pinned Announcement</label>
+                                <textarea id="grpEditNotice" rows="2" maxlength="400" placeholder="Highlight rules, deadlines, or meeting links..."></textarea>
+                            </div>
+                            <div class="auth-field">
+                                <label for="grpEditDescription">Description</label>
+                                <textarea id="grpEditDescription" rows="2" maxlength="500" placeholder="What is this group collaborating on?"></textarea>
+                            </div>
+                            <div class="auth-field">
+                                <label for="grpEditVisibility">Room Access</label>
+                                <select id="grpEditVisibility">
+                                    <option value="public">Public (Discoverable by verified members)</option>
+                                    <option value="invite">Invite-Only (Admin adds members)</option>
+                                </select>
+                            </div>
+                            <div class="msg-drawer-save-row">
+                                <button type="submit" class="btn btn-small" id="grpEditSaveBtn">Save Room Details</button>
+                                <span class="profile-save-feedback" id="msgGroupEditFeedback" aria-live="polite"></span>
+                            </div>
+                        </form>
+
+                        <!-- Admin Add Member Box -->
+                        <div class="msg-drawer-section" id="msgInviteBox" hidden>
+                            <h4>Add Verified Member</h4>
+                            <div class="msg-invite-controls">
+                                <select id="grpInviteMemberSelect" aria-label="Select member to invite">
+                                    <option value="">Select registered member...</option>
+                                </select>
+                                <select id="grpInviteRoleSelect" aria-label="Select role for member">
+                                    <option value="member">Member</option>
+                                    <option value="contributor">Contributor</option>
+                                    <option value="editor">Editor</option>
+                                    <option value="moderator">Moderator</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                                <button type="button" class="btn btn-small" id="grpInviteAddBtn">Add</button>
+                            </div>
+                            <span class="profile-save-feedback" id="grpInviteFeedback" aria-live="polite"></span>
+                        </div>
+
+                        <!-- Members Roster -->
+                        <div class="msg-drawer-section">
+                            <h4>Members &amp; Roles (<span id="grpRosterCount">0</span>)</h4>
+                            <div class="msg-roster-list" id="msgRosterList"></div>
+                        </div>
+
+                        <!-- Leave Group Action -->
+                        <div class="msg-drawer-footer">
+                            <button type="button" class="btn btn-small btn-outline msg-leave-btn" id="msgLeaveGroupBtn" hidden>
+                                <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Leave Group
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </section>
+        </div>
+    </main>
+
+    <!-- Create Group Modal -->
+    <div class="community-modal" id="msgCreateGroupModal" hidden role="dialog" aria-modal="true" aria-labelledby="msgCreateGrpTitle">
+        <div class="community-modal-backdrop" id="msgCreateGroupBackdrop"></div>
+        <div class="community-modal-box marketplace-modal-box">
+            <div class="community-modal-head">
+                <span id="msgCreateGrpTitle">Create Multi-User Group Chat</span>
+                <button type="button" class="community-modal-close" id="msgCreateGroupClose" aria-label="Close create group modal">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="msgCreateGroupForm" class="marketplace-modal-form">
+                <div class="auth-field">
+                    <label for="newGrpName">Group Name</label>
+                    <input type="text" id="newGrpName" required minlength="2" maxlength="100" placeholder="e.g., Q4 SaaS Product Launch Squad">
+                </div>
+                <div class="auth-field">
+                    <label for="newGrpTopic">Topic / Channel Focus (Optional)</label>
+                    <input type="text" id="newGrpTopic" maxlength="160" placeholder="e.g., Weekly design reviews & client sprints">
+                </div>
+                <div class="auth-field">
+                    <label for="newGrpVisibility">Privacy &amp; Access</label>
+                    <select id="newGrpVisibility">
+                        <option value="public">Public Colony Room (Discoverable &amp; joinable by verified members)</option>
+                        <option value="invite">Invite-Only Private Group (Admin controls invites &amp; roles)</option>
+                    </select>
+                </div>
+                <div class="auth-field">
+                    <label for="newGrpDescription">Group Purpose / Description</label>
+                    <textarea id="newGrpDescription" rows="3" maxlength="500" placeholder="Describe what clients and freelancers collaborate on in this room..."></textarea>
+                </div>
+                <div class="profile-form-footer">
+                    <button type="submit" class="btn btn-small" id="newGrpSubmitBtn">Create Group Room</button>
+                    <span class="profile-save-feedback" id="newGrpFeedback" aria-live="polite"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Start Direct Message Modal -->
+    <div class="community-modal" id="msgNewDmModal" hidden role="dialog" aria-modal="true" aria-labelledby="msgNewDmTitle">
+        <div class="community-modal-backdrop" id="msgNewDmBackdrop"></div>
+        <div class="community-modal-box marketplace-modal-box">
+            <div class="community-modal-head">
+                <span id="msgNewDmTitle">Start 1-on-1 Direct Message</span>
+                <button type="button" class="community-modal-close" id="msgNewDmClose" aria-label="Close direct message picker">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="marketplace-modal-form">
+                <div class="mp-search-wrap">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="dmPickerSearch" maxlength="80" placeholder="Search registered clients & freelancers...">
+                </div>
+                <div class="msg-dm-picker-list" id="dmPickerList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Freelancer's Colony</h3>
+                    <p>Home of mobile freelance. Real-time direct threads and role-managed group rooms for modern remote teams.</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="marketplace.html">Marketplace</a></li>
+                        <li><a href="messages.html">Messages &amp; Groups</a></li>
+                        <li><a href="community.html">Community</a></li>
+                        <li><a href="digital-product-store.html">Store</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Support</h3>
+                    <ul>
+                        <li><a href="profile.html">Member Dashboard</a></li>
+                        <li><a href="faqs.html">FAQs</a></li>
+                        <li><a href="help-center.html">Help Center</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                        <li><a href="terms-of-service.html">Terms of Service</a></li>
+                        <li><a href="refund-policy.html">Refund Policy</a></li>
+                        <li><a href="licensing.html">Licensing</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Freelancer's Colony. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/script.js"></script>
+    <script src="../js/messages.js"></script>
+</body>
+</html>

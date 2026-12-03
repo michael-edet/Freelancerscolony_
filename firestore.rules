@@ -314,7 +314,7 @@ service cloud.firestore {
 
     // Visitor-Readable Public Portfolio Profiles (Strictly Non-PII)
     match /publicProfiles/{userId} {
-      allow get: if isValidId(userId) && existing().visibility == 'public';
+      allow get: if isValidId(userId) && (resource == null || existing().visibility == 'public');
       allow list: if false;
       allow create: if isValidId(userId)
         && isOwner(userId)

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs &amp; Capacity Marketplace | Freelancer's Colony</title>
+    <meta name="description" content="Post client job requests, advertise weekly freelancer capacity, submit project proposals, and hire verified talent on Freelancer's Colony.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="../js/fc-firebase.js"></script>
+</head>
+<body>
+    <!-- Fixed Header -->
+    <header class="fixed-header">
+        <div class="container">
+            <div class="logo">
+                <a href="../index.html"><span class="orange-text">Freelancer's</span> Colony</a>
+            </div>
+            <nav class="navbar">
+                <ul class="nav-links">
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="digital-product-store.html">Store</a></li>
+                    <li><a href="education-hubb.html">Education Hub</a></li>
+                    <li><a href="content-creationn.html">Content Creation</a></li>
+                    <li><a href="news.html">News/Updates</a></li>
+                    <li><a class="active" href="marketplace.html">Marketplace</a></li>
+                    <li><a href="messages.html">Messages</a></li>
+                    <li><a href="community.html">Community</a></li>
+                    <li><a href="about.html">About</a></li>
+                </ul>
+                <div class="menu-icon" id="menuIcon">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </nav>
+        </div>
+        <div class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="resources.html">Resources</a></li>
+                <li><a href="digital-product-store.html">Store</a></li>
+                <li><a href="education-hubb.html">Education Hub</a></li>
+                <li><a href="content-creationn.html">Content Creation</a></li>
+                <li><a href="news.html">News/Updates</a></li>
+                <li><a class="active" href="marketplace.html">Marketplace</a></li>
+                <li><a href="messages.html">Messages</a></li>
+                <li><a href="community.html">Community</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="marketplace-page">
+        <!-- Hero & Primary Actions -->
+        <section class="marketplace-hero">
+            <div class="container">
+                <div class="marketplace-hero-inner">
+                    <div class="marketplace-hero-copy">
+                        <span class="marketplace-kicker">Dual Client &amp; Freelancer Ecosystem</span>
+                        <h1>Jobs &amp; <span class="orange-text">Capacity Marketplace</span></h1>
+                        <p>Clients publish project requests and hiring briefs. Freelancers advertise open weekly capacity, rates, and trusted star-rated portfolios.</p>
+                    </div>
+                    <div class="marketplace-hero-actions">
+                        <button type="button" class="btn" id="openCreateJobBtn">
+                            <i class="fas fa-briefcase" aria-hidden="true"></i> Post Client Job / Request
+                        </button>
+                        <button type="button" class="btn btn-outline" id="openCreateCapacityBtn">
+                            <i class="fas fa-clock" aria-hidden="true"></i> Post Weekly Capacity
+                        </button>
+                        <a href="messages.html" class="btn btn-outline">
+                            <i class="fas fa-comments" aria-hidden="true"></i> Open Messages
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Summary Counts Strip -->
+                <div class="marketplace-ledger" id="marketplaceLedger">
+                    <div class="mp-ledger-cell">
+                        <span class="ledger-label">Open Client Requests</span>
+                        <strong class="ledger-value" id="mpCountJobs">0</strong>
+                    </div>
+                    <div class="mp-ledger-cell">
+                        <span class="ledger-label">Available Freelancer Capacity</span>
+                        <strong class="ledger-value" id="mpCountCapacity">0</strong>
+                    </div>
+                    <div class="mp-ledger-cell">
+                        <span class="ledger-label">Public Member Directory</span>
+                        <strong class="ledger-value" id="mpCountProfiles">0</strong>
+                    </div>
+                    <div class="mp-ledger-cell">
+                        <span class="ledger-label">Community &amp; Collaboration</span>
+                        <strong class="ledger-value"><a href="community.html">Open Community Feed →</a></strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls & View Tabs -->
+        <section class="marketplace-workspace-section">
+            <div class="container">
+                <div class="marketplace-tabs-row" role="tablist" aria-label="Marketplace views">
+                    <button type="button" class="mp-tab-btn active" data-mp-tab="all" role="tab" aria-selected="true">All Listings</button>
+                    <button type="button" class="mp-tab-btn" data-mp-tab="client_job" role="tab" aria-selected="false">Client Jobs &amp; Requests</button>
+                    <button type="button" class="mp-tab-btn" data-mp-tab="freelancer_capacity" role="tab" aria-selected="false">Freelancer Capacity</button>
+                    <button type="button" class="mp-tab-btn" data-mp-tab="directory" role="tab" aria-selected="false">Talent &amp; Client Directory</button>
+                </div>
+
+                <div class="marketplace-filter-bar">
+                    <div class="mp-search-wrap">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input type="search" id="mpSearchInput" maxlength="100" placeholder="Search by title, skill, keyword, or member name...">
+                    </div>
+                    <select id="mpCategoryFilter" aria-label="Filter by category">
+                        <option value="all">All Disciplines</option>
+                        <option value="development">Development &amp; Engineering</option>
+                        <option value="design">UI/UX &amp; Brand Design</option>
+                        <option value="content">Writing &amp; Editorial</option>
+                        <option value="marketing">Marketing &amp; Growth</option>
+                        <option value="strategy">Business Strategy</option>
+                        <option value="video-audio">Video &amp; Audio Production</option>
+                        <option value="other">Other Specialties</option>
+                    </select>
+                    <select id="mpStatusFilter" aria-label="Filter by status">
+                        <option value="all">Any Status</option>
+                        <option value="open">Open Only</option>
+                        <option value="in_review">In Review</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                </div>
+
+                <!-- Notice banner for status/feedback -->
+                <div class="marketplace-notice" id="mpFeedbackBanner" hidden role="status" aria-live="polite"></div>
+
+                <!-- Main Grid -->
+                <div class="marketplace-grid" id="marketplaceGrid"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Create Job / Capacity Modal -->
+    <div class="community-modal" id="mpCreateModal" hidden role="dialog" aria-modal="true" aria-labelledby="mpCreateModalTitle">
+        <div class="community-modal-backdrop" id="mpCreateBackdrop"></div>
+        <div class="community-modal-box marketplace-modal-box">
+            <div class="community-modal-head">
+                <span id="mpCreateModalTitle">Publish Marketplace Listing</span>
+                <button type="button" class="community-modal-close" id="mpCreateClose" aria-label="Close modal">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="mpCreateForm" class="marketplace-modal-form">
+                <div class="auth-field">
+                    <label for="mpFormType">Listing Type</label>
+                    <select id="mpFormType">
+                        <option value="client_job">Client Request / Job Availability (Hiring)</option>
+                        <option value="freelancer_capacity">Freelancer Weekly Capacity &amp; Service Availability</option>
+                    </select>
+                </div>
+                <div class="auth-field">
+                    <label for="mpFormTitle">Headline Title</label>
+                    <input type="text" id="mpFormTitle" required minlength="3" maxlength="160" placeholder="e.g., Need Senior React Engineer for SaaS Checkout Overhaul">
+                </div>
+                <div class="profile-form-grid">
+                    <div class="auth-field">
+                        <label for="mpFormCategory">Category</label>
+                        <select id="mpFormCategory">
+                            <option value="development">Development &amp; Engineering</option>
+                            <option value="design">UI/UX &amp; Brand Design</option>
+                            <option value="content">Writing &amp; Editorial</option>
+                            <option value="marketing">Marketing &amp; Growth</option>
+                            <option value="strategy">Business Strategy</option>
+                            <option value="video-audio">Video &amp; Audio Production</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormBudgetType">Compensation / Fee Structure</label>
+                        <select id="mpFormBudgetType">
+                            <option value="hourly">Hourly ($ / hr)</option>
+                            <option value="fixed">Fixed Scope ($ USD)</option>
+                            <option value="retainer">Monthly Retainer ($ / mo)</option>
+                        </select>
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormBudgetMin">Minimum Budget / Rate ($)</label>
+                        <input type="number" id="mpFormBudgetMin" min="0" max="1000000" value="65" required>
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormBudgetMax">Maximum Budget / Rate ($)</label>
+                        <input type="number" id="mpFormBudgetMax" min="0" max="1000000" value="110" required>
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormHours">Weekly Hours (Availability / Scope)</label>
+                        <input type="number" id="mpFormHours" min="0" max="168" value="20" required>
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormTimeline">Timeline / Delivery Window</label>
+                        <input type="text" id="mpFormTimeline" maxlength="80" placeholder="e.g., 4–6 Weeks · Immediate Start">
+                    </div>
+                </div>
+                <div class="profile-form-grid">
+                    <div class="auth-field">
+                        <label for="mpFormSkills">Key Skills (comma-separated, up to 10)</label>
+                        <input type="text" id="mpFormSkills" maxlength="400" placeholder="React, TypeScript, UI/UX, Stripe">
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpFormLocation">Work Location / Timezone</label>
+                        <input type="text" id="mpFormLocation" maxlength="120" value="Remote Worldwide">
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label for="mpFormDescription">Full Brief / Capacity Scope</label>
+                    <textarea id="mpFormDescription" rows="4" required minlength="10" maxlength="3000" placeholder="Describe deliverables, expectations, weekly availability, and key outcomes..."></textarea>
+                </div>
+                <div class="profile-form-footer">
+                    <button type="submit" class="btn btn-small" id="mpCreateSubmitBtn">Publish Listing</button>
+                    <span class="profile-save-feedback" id="mpCreateFeedback" aria-live="polite"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Submit Proposal Modal -->
+    <div class="community-modal" id="mpProposalModal" hidden role="dialog" aria-modal="true" aria-labelledby="mpPropModalTitle">
+        <div class="community-modal-backdrop" id="mpPropBackdrop"></div>
+        <div class="community-modal-box marketplace-modal-box">
+            <div class="community-modal-head">
+                <span id="mpPropModalTitle">Submit Proposal / Inquiry</span>
+                <button type="button" class="community-modal-close" id="mpPropClose" aria-label="Close proposal modal">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="mpProposalForm" class="marketplace-modal-form">
+                <p class="marketplace-modal-subtitle" id="mpPropTargetTitle"></p>
+                <div class="profile-form-grid">
+                    <div class="auth-field">
+                        <label for="mpPropRate">Proposed Rate ($ USD)</label>
+                        <input type="number" id="mpPropRate" min="0" max="1000000" required value="75">
+                    </div>
+                    <div class="auth-field">
+                        <label for="mpPropAvail">Availability &amp; Start Window</label>
+                        <input type="text" id="mpPropAvail" maxlength="200" placeholder="e.g., 25 hrs/week · Can start Monday">
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label for="mpPropCover">Proposal Cover Letter &amp; Relevant Proof</label>
+                    <textarea id="mpPropCover" rows="5" required minlength="5" maxlength="2000" placeholder="Explain your approach, relevant case studies, and next steps..."></textarea>
+                </div>
+                <div class="profile-form-footer">
+                    <button type="submit" class="btn btn-small" id="mpPropSubmitBtn">Send Proposal</button>
+                    <span class="profile-save-feedback" id="mpPropFeedback" aria-live="polite"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Review Proposals Drawer Modal (For Listing Owners & Applicants) -->
+    <div class="community-modal" id="mpReviewPropsModal" hidden role="dialog" aria-modal="true" aria-labelledby="mpRevPropsTitle">
+        <div class="community-modal-backdrop" id="mpRevPropsBackdrop"></div>
+        <div class="community-modal-box marketplace-modal-box">
+            <div class="community-modal-head">
+                <span id="mpRevPropsTitle">Submitted Proposals</span>
+                <button type="button" class="community-modal-close" id="mpRevPropsClose" aria-label="Close proposals list">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="marketplace-proposals-body" id="mpRevPropsBody"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Freelancer's Colony</h3>
+                    <p>Home of mobile freelance. Connecting verified clients and skilled independent talent worldwide.</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="marketplace.html">Marketplace</a></li>
+                        <li><a href="messages.html">Messages &amp; Groups</a></li>
+                        <li><a href="community.html">Community</a></li>
+                        <li><a href="digital-product-store.html">Store</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Support</h3>
+                    <ul>
+                        <li><a href="profile.html">Member Dashboard</a></li>
+                        <li><a href="faqs.html">FAQs</a></li>
+                        <li><a href="help-center.html">Help Center</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                        <li><a href="terms-of-service.html">Terms of Service</a></li>
+                        <li><a href="refund-policy.html">Refund Policy</a></li>
+                        <li><a href="licensing.html">Licensing</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Freelancer's Colony. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/script.js"></script>
+    <script src="../js/marketplace.js"></script>
+</body>
+</html>

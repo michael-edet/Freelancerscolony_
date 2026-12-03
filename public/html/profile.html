@@ -24,6 +24,8 @@
                     <li><a href="education-hubb.html">Education Hub</a></li>
                     <li><a href="content-creationn.html">Content Creation</a></li>
                     <li><a href="news.html">News/Updates</a></li>
+                    <li><a href="marketplace.html">Marketplace</a></li>
+                    <li><a href="messages.html">Messages</a></li>
                     <li><a href="community.html">Community</a></li>
                     <li><a href="about.html">About</a></li>
                 </ul>
@@ -40,6 +42,8 @@
                 <li><a href="education-hubb.html">Education Hub</a></li>
                 <li><a href="content-creationn.html">Content Creation</a></li>
                 <li><a href="news.html">News/Updates</a></li>
+                <li><a href="marketplace.html">Marketplace</a></li>
+                <li><a href="messages.html">Messages</a></li>
                 <li><a href="community.html">Community</a></li>
                 <li><a href="about.html">About</a></li>
             </ul>
@@ -157,6 +161,24 @@
                     </div>
 
                     <div class="dashboard-tools-grid">
+                        <a href="marketplace.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-handshake" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Jobs &amp; Capacity Marketplace</strong>
+                                <span>Post client requests, advertise capacity &amp; review proposals</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="messages.html" class="dashboard-tool-btn">
+                            <span class="tool-btn-icon"><i class="fas fa-comments" aria-hidden="true"></i></span>
+                            <div class="tool-btn-text">
+                                <strong>Messages &amp; Group Rooms</strong>
+                                <span>1-on-1 direct chat &amp; multi-user rooms with roles</span>
+                            </div>
+                            <i class="fas fa-arrow-right tool-arrow" aria-hidden="true"></i>
+                        </a>
+
                         <a href="detail.html?type=resource&id=rate-calculator" class="dashboard-tool-btn">
                             <span class="tool-btn-icon"><i class="fas fa-calculator" aria-hidden="true"></i></span>
                             <div class="tool-btn-text">
@@ -369,16 +391,32 @@
                                 <input type="text" id="profDisplayName" required maxlength="100" placeholder="Your full name">
                             </div>
                             <div class="auth-field">
+                                <label for="profAccountType">Platform Account Role</label>
+                                <select id="profAccountType">
+                                    <option value="freelancer">Freelancer (Offer Skills &amp; Capacity)</option>
+                                    <option value="client">Client (Post Job Requests &amp; Hire)</option>
+                                    <option value="hybrid">Both Freelancer &amp; Client</option>
+                                </select>
+                            </div>
+                            <div class="auth-field">
                                 <label for="profHeadline">Professional Headline</label>
                                 <input type="text" id="profHeadline" maxlength="160" placeholder="e.g., Full-Stack Web Freelancer & UI Designer">
                             </div>
                             <div class="auth-field">
-                                <label for="profAvailability">Commission Availability</label>
+                                <label for="profAvailability">Commission / Project Availability</label>
                                 <select id="profAvailability">
-                                    <option value="available">Open for New Commissions</option>
+                                    <option value="available">Open for New Commissions / Requests</option>
                                     <option value="limited">Limited Availability (Select Briefs)</option>
                                     <option value="booked">Currently Booked</option>
                                 </select>
+                            </div>
+                            <div class="auth-field">
+                                <label for="profCapacityHours">Weekly Capacity (hrs/week)</label>
+                                <input type="number" id="profCapacityHours" min="0" max="168" placeholder="25">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profCapacityNote">Weekly Capacity / Hiring Note</label>
+                                <input type="text" id="profCapacityNote" maxlength="160" placeholder="e.g., 25 hrs/week available for web sprints">
                             </div>
                             <div class="auth-field">
                                 <label for="profYearsExp">Years of Experience</label>

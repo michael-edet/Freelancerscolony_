@@ -1,11 +1,13 @@
 document.addEventListener('DOMContentLoaded', function () {
   const MEMBER_DIRECTORY_KEY = 'fc_member_directory_v1';
   const COMMUNITY_POSTS_KEY = 'fc_community_posts_v1';
+  const PROFILE_REVIEWS_KEY = 'fc_profile_reviews_v1';
 
   const STARTER_MEMBERS = {
     'colony-team': {
       uid: 'colony-team',
       displayName: 'Michael Edet',
+      accountType: 'hybrid',
       headline: 'Founder, Principal Full-Stack Architect & Mobile Freelance Instructor',
       photoURL: '/src/assets/images/portrait_michael_edet_1796281140593.jpg',
       bio: 'Over six years guiding independent developers, designers, and writers toward high-trust remote careers. I architect scalable web products, build lean mobile-first client systems, and mentor 5,000+ Colony members worldwide.',
@@ -13,6 +15,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'My practice bridges technical product delivery and sustainable freelance business strategy. After transitioning out of traditional agency consulting into fully location-independent client partnerships, I founded Freelancer\'s Colony to give solo practitioners enterprise-grade systems—covering proposal architecture, scoped milestone contracts, value-based pricing, and reliable front-end & cloud engineering.',
       yearsExperience: 7,
       availability: 'limited',
+      capacityHoursPerWeek: 15,
+      capacityNote: '15 hrs/week open for architectural advisory & custom system audits',
       publicLocation: 'Lagos / London · Remote Worldwide',
       languages: ['English', 'French (Conversational)'],
       skills: [
@@ -95,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'sarah-j': {
       uid: 'sarah-j',
       displayName: 'Sarah J.',
+      accountType: 'freelancer',
       headline: 'Senior Product & Brand Designer · Conversion UI Specialist',
       photoURL: '/src/assets/images/portrait_sarah_johnson_1796281142327.jpg',
       bio: 'Graphic and product designer helping boutique B2B founders double qualified leads with timeless visual identity, responsive design systems, and crisp onboarding flows.',
@@ -102,6 +107,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'Over five years crafting high-converting digital storefronts, editorial typography systems, and design tokens for remote-first technology companies. I work in focused two-week design sprints that take early ideas from rough wireframes to developer-ready Figma component libraries.',
       yearsExperience: 5,
       availability: 'available',
+      capacityHoursPerWeek: 30,
+      capacityNote: '30 hrs/week available for brand & UI sprint retainers',
       publicLocation: 'Toronto, Canada · EST / UTC-5',
       languages: ['English', 'Spanish'],
       skills: [
@@ -159,6 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'michael-t': {
       uid: 'michael-t',
       displayName: 'Michael T.',
+      accountType: 'freelancer',
       headline: 'Full-Stack React & TypeScript Freelancer · Mobile Web Engineer',
       photoURL: '/src/assets/images/portrait_michael_tech_1796281142114.jpg',
       bio: 'Independent software developer specializing in fast-loading React web applications, e-commerce checkout pipelines, and clean API integrations.',
@@ -166,6 +174,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'Transitioned into full-time remote consulting after completing advanced web architecture tracks inside Freelancer\'s Colony. Today I help founder-led teams ship resilient production web apps without hiring overhead, delivering readable TypeScript codebases and automated CI deployments.',
       yearsExperience: 4,
       availability: 'available',
+      capacityHoursPerWeek: 35,
+      capacityNote: '35 hrs/week open for React & backend API builds',
       publicLocation: 'Austin, TX · CST / Remote',
       languages: ['English'],
       skills: [
@@ -223,6 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'amina-k': {
       uid: 'amina-k',
       displayName: 'Amina K.',
+      accountType: 'freelancer',
       headline: 'Content Strategist, B2B Editorial Copywriter & Podcast Producer',
       photoURL: '/src/assets/images/portrait_amina_khalid_1796281141208.jpg',
       bio: 'Helping technology startups, educators, and independent creators turn deep domain expertise into authoritative articles, email sequences, and audio storytelling.',
@@ -230,6 +241,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'With a background in editorial journalism and SaaS lifecycle marketing, I help independent founders articulate complex ideas clearly. My retainer packages pair flagship thought-leadership essays with podcast audio production and LinkedIn distribution.',
       yearsExperience: 6,
       availability: 'limited',
+      capacityHoursPerWeek: 20,
+      capacityNote: '20 hrs/week open for B2B content retainers',
       publicLocation: 'Nairobi / Dubai · GMT+3',
       languages: ['English', 'Arabic', 'Swahili'],
       skills: [
@@ -287,6 +300,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'david-o': {
       uid: 'david-o',
       displayName: 'David O.',
+      accountType: 'freelancer',
       headline: 'Digital Marketing Consultant & Funnel Automation Architect',
       photoURL: '/src/assets/images/portrait_michael_tech_1796281142114.jpg',
       bio: 'Performance marketer and CRM specialist scaling inbound lead engines for service providers, coaches, and digital product storefronts.',
@@ -294,6 +308,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'Focused on measurable return on ad spend and clean CRM attribution. I design automated email nurture workflows, analytics tracking setups, and paid acquisition funnels engineered specifically for lean solo businesses.',
       yearsExperience: 5,
       availability: 'available',
+      capacityHoursPerWeek: 25,
+      capacityNote: '25 hrs/week open for CRM & funnel optimization',
       publicLocation: 'Manchester, UK · GMT',
       languages: ['English'],
       skills: [
@@ -336,6 +352,94 @@ document.addEventListener('DOMContentLoaded', function () {
         behance: ''
       }
     }
+  const STARTER_REVIEWS = {
+    'colony-team': [
+      {
+        id: 'sr-me-1',
+        targetUid: 'colony-team',
+        authorUid: 'sarah-j',
+        authorName: 'Sarah J.',
+        authorRole: 'freelancer',
+        projectTitle: 'Client Portal Component Architecture',
+        rating: 5,
+        comment: 'Michael structured the entire frontend architecture cleanly in record time and mentored our junior team through launch.',
+        createdAt: Date.now() - 86400000 * 6
+      },
+      {
+        id: 'sr-me-2',
+        targetUid: 'colony-team',
+        authorUid: 'david-o',
+        authorName: 'David O.',
+        authorRole: 'client',
+        projectTitle: 'E-Commerce Checkout & Rate Calculator Rollout',
+        rating: 5,
+        comment: 'Exceptional architectural clarity, crisp communication, and zero missed milestones. Highly recommended for complex systems.',
+        createdAt: Date.now() - 86400000 * 14
+      }
+    ],
+    'sarah-j': [
+      {
+        id: 'sr-sj-1',
+        targetUid: 'sarah-j',
+        authorUid: 'michael-t',
+        authorName: 'Michael T.',
+        authorRole: 'freelancer',
+        projectTitle: 'Fintech Marketing Design System',
+        rating: 5,
+        comment: 'Sarah delivered Figma specs so clean our React handoff took half the normal sprint estimate. Truly reliable collaborator.',
+        createdAt: Date.now() - 86400000 * 5
+      },
+      {
+        id: 'sr-sj-2',
+        targetUid: 'sarah-j',
+        authorUid: 'amina-k',
+        authorName: 'Amina K.',
+        authorRole: 'client',
+        projectTitle: 'Editorial Hub Typography & Identity',
+        rating: 5,
+        comment: 'Raised our subscriber signup conversion noticeably within two weeks. Thoughtful, measured, and classic taste.',
+        createdAt: Date.now() - 86400000 * 18
+      }
+    ],
+    'michael-t': [
+      {
+        id: 'sr-mt-1',
+        targetUid: 'michael-t',
+        authorUid: 'colony-team',
+        authorName: 'Michael Edet',
+        authorRole: 'client',
+        projectTitle: 'Inventory Fulfillment Console',
+        rating: 5,
+        comment: 'Delivered rock-solid TypeScript code with fast response times and proactive edge-case testing.',
+        createdAt: Date.now() - 86400000 * 8
+      }
+    ],
+    'amina-k': [
+      {
+        id: 'sr-ak-1',
+        targetUid: 'amina-k',
+        authorUid: 'sarah-j',
+        authorName: 'Sarah J.',
+        authorRole: 'client',
+        projectTitle: 'Q1 Executive Benchmark Essay',
+        rating: 5,
+        comment: 'Amina turns dense interviews into compelling narrative copy on the first draft.',
+        createdAt: Date.now() - 86400000 * 10
+      }
+    ],
+    'david-o': [
+      {
+        id: 'sr-do-1',
+        targetUid: 'david-o',
+        authorUid: 'michael-t',
+        authorName: 'Michael T.',
+        authorRole: 'client',
+        projectTitle: 'Automated Lead Scoring Pipeline',
+        rating: 4,
+        comment: 'Clean CRM integration and measurable lift in qualified booking rates during our 30-day sprint.',
+        createdAt: Date.now() - 86400000 * 12
+      }
+    ]
   };
 
   // Alias slugs to canonical starter members so every testimonial/mention opens a rich dossier
@@ -558,6 +662,21 @@ document.addEventListener('DOMContentLoaded', function () {
       availEl.className = 'member-availability-line ' + (profile.availability || 'available');
     }
 
+    const roleKickerEl = document.getElementById('memberAccountTypeKicker');
+    if (roleKickerEl) {
+      roleKickerEl.textContent =
+        profile.accountType === 'client'
+          ? 'Client & Project Sponsor Dossier'
+          : profile.accountType === 'hybrid'
+            ? 'Freelancer & Client Portfolio · Curriculum Vitae'
+            : 'Freelancer Portfolio & Curriculum Vitae';
+    }
+
+    const dmBtn = document.getElementById('memberDirectMsgBtn');
+    if (dmBtn) {
+      dmBtn.href = `messages.html?dm=${encodeURIComponent(profile.uid)}&name=${encodeURIComponent(name)}`;
+    }
+
     const displayEl = document.getElementById('memberDisplayName');
     if (displayEl) displayEl.textContent = name;
 
@@ -571,6 +690,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const facts = [];
       if (profile.publicLocation) facts.push({ icon: 'fa-map-marker-alt', text: profile.publicLocation });
       if (profile.yearsExperience > 0) facts.push({ icon: 'fa-award', text: `${profile.yearsExperience}+ Years Experience` });
+      if (Number(profile.capacityHoursPerWeek) > 0) {
+        facts.push({ icon: 'fa-clock', text: `${Number(profile.capacityHoursPerWeek)} hrs/week capacity` });
+      }
       if (Array.isArray(profile.languages) && profile.languages.length) {
         facts.push({ icon: 'fa-globe', text: profile.languages.join(', ') });
       }
@@ -705,9 +827,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const detailsTable = document.getElementById('memberDetailsTable');
     if (detailsTable) {
       detailsTable.innerHTML = '';
+      const accountRoleText =
+        profile.accountType === 'client'
+          ? 'Client / Project Sponsor'
+          : profile.accountType === 'hybrid'
+            ? 'Freelancer & Client'
+            : 'Independent Freelancer';
+      const capText =
+        Number(profile.capacityHoursPerWeek) > 0
+          ? `${Number(profile.capacityHoursPerWeek)} hrs/week${profile.capacityNote ? ' · ' + profile.capacityNote : ''}`
+          : (profile.capacityNote || 'Open to scoping inquiries');
       const rows = [
+        ['Account Role', accountRoleText],
         ['Location', profile.publicLocation || 'Remote Global'],
         ['Availability', availMap[profile.availability] || 'Open for Commissions'],
+        ['Weekly Capacity', capText],
         ['Languages', (profile.languages && profile.languages.length ? profile.languages.join(', ') : 'English')],
         ['Typical Response', 'Within 24 Business Hours']
       ];
@@ -909,8 +1043,9 @@ document.addEventListener('DOMContentLoaded', function () {
       updateEstimator();
     }
 
-    // Community posts
+    // Community posts & Star Reviews
     renderMemberPosts(profile);
+    initMemberReviews(profile);
     syncOwnerButton();
   }
 
@@ -1171,6 +1306,400 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  // =====================================================================
+  // Star Ratings & Client/Collaborator Trust Reviews
+  // =====================================================================
+
+  let selectedRating = 5;
+  let unsubReviews = null;
+  let currentReviewsList = [];
+
+  const starRatingWords = {
+    1: '1 / 5 — Needs Improvement',
+    2: '2 / 5 — Fair',
+    3: '3 / 5 — Solid Work',
+    4: '4 / 5 — Great Collaborator',
+    5: '5 / 5 — Exceptional'
+  };
+
+  function updateStarPickerUI(ratingVal) {
+    selectedRating = Math.min(5, Math.max(1, Number(ratingVal) || 5));
+    document.querySelectorAll('#reviewStarPicker .star-pick-btn').forEach((btn) => {
+      const s = Number(btn.getAttribute('data-star'));
+      const active = s <= selectedRating;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const lbl = document.getElementById('starPickerLabel');
+    if (lbl) lbl.textContent = starRatingWords[selectedRating] || `${selectedRating} / 5`;
+  }
+
+  document.querySelectorAll('#reviewStarPicker .star-pick-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updateStarPickerUI(Number(btn.getAttribute('data-star')));
+    });
+  });
+
+  function readLocalReviewsMap() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PROFILE_REVIEWS_KEY) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeLocalReview(targetUid, reviewObj) {
+    try {
+      const map = readLocalReviewsMap();
+      const arr = Array.isArray(map[targetUid]) ? map[targetUid] : [];
+      const filtered = arr.filter((r) => r && r.id !== reviewObj.id && r.authorUid !== reviewObj.authorUid);
+      filtered.unshift(reviewObj);
+      map[targetUid] = filtered;
+      localStorage.setItem(PROFILE_REVIEWS_KEY, JSON.stringify(map));
+    } catch {
+      // ignore quota error
+    }
+  }
+
+  function deleteLocalReview(targetUid, reviewId) {
+    try {
+      const map = readLocalReviewsMap();
+      if (!Array.isArray(map[targetUid])) return;
+      map[targetUid] = map[targetUid].filter((r) => r && r.id !== reviewId);
+      localStorage.setItem(PROFILE_REVIEWS_KEY, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }
+
+  function renderStarRowElement(container, ratingVal) {
+    if (!container) return;
+    container.innerHTML = '';
+    const rounded = Math.round(Number(ratingVal) || 0);
+    for (let i = 1; i <= 5; i++) {
+      const icon = document.createElement('i');
+      icon.className = i <= rounded ? 'fas fa-star star-filled' : 'far fa-star star-empty';
+      icon.setAttribute('aria-hidden', 'true');
+      container.appendChild(icon);
+    }
+  }
+
+  function renderReviewsSummaryAndList(profile, reviews) {
+    currentReviewsList = Array.isArray(reviews) ? reviews : [];
+    const total = currentReviewsList.length;
+    const sum = currentReviewsList.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+    const avg = total > 0 ? sum / total : 0;
+
+    // Hero stars summary
+    const heroStars = document.getElementById('memberHeroStars');
+    const heroScore = document.getElementById('memberHeroRatingScore');
+    const heroCount = document.getElementById('memberHeroRatingCount');
+    renderStarRowElement(heroStars, total > 0 ? Math.round(avg) : 0);
+    if (heroScore) heroScore.textContent = total > 0 ? avg.toFixed(1) : 'New';
+    if (heroCount) heroCount.textContent = total > 0 ? `(${total} review${total === 1 ? '' : 's'})` : '(No reviews yet)';
+
+    // Section overview
+    const bigScore = document.getElementById('reviewsBigScore');
+    const bigStars = document.getElementById('reviewsBigStars');
+    const totalLbl = document.getElementById('reviewsTotalLabel');
+    const histogramEl = document.getElementById('reviewsHistogram');
+
+    if (bigScore) bigScore.textContent = total > 0 ? avg.toFixed(1) : '0.0';
+    renderStarRowElement(bigStars, Math.round(avg));
+    if (totalLbl) totalLbl.textContent = `${total} verified review${total === 1 ? '' : 's'}`;
+
+    if (histogramEl) {
+      histogramEl.innerHTML = '';
+      for (let star = 5; star >= 1; star--) {
+        const count = currentReviewsList.filter((r) => Math.round(Number(r.rating)) === star).length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+
+        const row = document.createElement('div');
+        row.className = 'reviews-hist-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = `${star}★`;
+        const barWrap = document.createElement('div');
+        barWrap.className = 'reviews-hist-bar';
+        const fill = document.createElement('div');
+        fill.className = 'reviews-hist-fill';
+        fill.style.width = `${pct}%`;
+        barWrap.appendChild(fill);
+        const cnt = document.createElement('span');
+        cnt.className = 'reviews-hist-count';
+        cnt.textContent = String(count);
+
+        row.appendChild(lbl);
+        row.appendChild(barWrap);
+        row.appendChild(cnt);
+        histogramEl.appendChild(row);
+      }
+    }
+
+    // List cards
+    const listEl = document.getElementById('memberReviewsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (!currentReviewsList.length) {
+      const empty = document.createElement('div');
+      empty.className = 'member-section-empty';
+      const p = document.createElement('p');
+      p.textContent = `No reviews yet for ${profile.displayName || 'this member'}. Be the first client or collaborator to leave feedback above.`;
+      empty.appendChild(p);
+      listEl.appendChild(empty);
+      return;
+    }
+
+    const fb = window.FC_FIREBASE;
+    const currentUser = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+    const roleMap = {
+      client: 'Client',
+      freelancer: 'Collaborator',
+      hybrid: 'Partner',
+      member: 'Member'
+    };
+
+    currentReviewsList.forEach((rev) => {
+      const card = document.createElement('article');
+      card.className = 'review-item-card';
+
+      const head = document.createElement('div');
+      head.className = 'review-item-head';
+
+      const authorWrap = document.createElement('div');
+      authorWrap.className = 'review-author-wrap';
+      const authorLink = document.createElement('a');
+      authorLink.className = 'review-author-link';
+      authorLink.href = rev.authorUid
+        ? `member.html?uid=${encodeURIComponent(rev.authorUid)}&name=${encodeURIComponent(rev.authorName || 'Member')}`
+        : `member.html?name=${encodeURIComponent(rev.authorName || 'Member')}`;
+      authorLink.textContent = rev.authorName || 'Colony Member';
+
+      const roleTag = document.createElement('span');
+      roleTag.className = 'review-role-label';
+      roleTag.textContent = roleMap[rev.authorRole] || 'Client';
+
+      authorWrap.appendChild(authorLink);
+      authorWrap.appendChild(roleTag);
+      if (rev.projectTitle) {
+        const projSpan = document.createElement('span');
+        projSpan.className = 'review-project-label';
+        projSpan.textContent = `Project: ${rev.projectTitle}`;
+        authorWrap.appendChild(projSpan);
+      }
+
+      const rightMeta = document.createElement('div');
+      rightMeta.className = 'review-right-meta';
+      const starsSpan = document.createElement('span');
+      starsSpan.className = 'stars-row';
+      renderStarRowElement(starsSpan, rev.rating);
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'review-date';
+      dateSpan.textContent = new Date(rev.createdAt || Date.now()).toLocaleDateString([], {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+      rightMeta.appendChild(starsSpan);
+      rightMeta.appendChild(dateSpan);
+
+      head.appendChild(authorWrap);
+      head.appendChild(rightMeta);
+
+      const commentP = document.createElement('p');
+      commentP.className = 'review-comment-body';
+      commentP.textContent = rev.comment || '';
+
+      card.appendChild(head);
+      card.appendChild(commentP);
+
+      if (currentUser && currentUser.uid === rev.authorUid) {
+        const actions = document.createElement('div');
+        actions.className = 'review-item-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-small btn-outline';
+        editBtn.textContent = 'Edit My Review';
+        editBtn.addEventListener('click', () => {
+          updateStarPickerUI(rev.rating);
+          const roleEl = document.getElementById('revAuthorRole');
+          if (roleEl && rev.authorRole) roleEl.value = rev.authorRole;
+          const projEl = document.getElementById('revProjectTitle');
+          if (projEl) projEl.value = rev.projectTitle || '';
+          const commEl = document.getElementById('revComment');
+          if (commEl) commEl.value = rev.comment || '';
+          document.getElementById('memberReviewFormCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-small btn-outline';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          delBtn.disabled = true;
+          try {
+            if (fb && typeof fb.deleteProfileReview === 'function' && !STARTER_MEMBERS[profile.uid]) {
+              await fb.deleteProfileReview(profile.uid, rev.id);
+            } else {
+              deleteLocalReview(profile.uid, rev.id);
+              renderMergedLocalReviews(profile);
+            }
+          } catch (err) {
+            deleteLocalReview(profile.uid, rev.id);
+            renderMergedLocalReviews(profile);
+            console.warn(err);
+          } finally {
+            delBtn.disabled = false;
+          }
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(actions);
+      }
+
+      listEl.appendChild(card);
+    });
+  }
+
+  function renderMergedLocalReviews(profile) {
+    const localMap = readLocalReviewsMap();
+    const localList = Array.isArray(localMap[profile.uid]) ? localMap[profile.uid] : [];
+    const starterList = Array.isArray(STARTER_REVIEWS[profile.uid]) ? STARTER_REVIEWS[profile.uid] : [];
+    const byKey = new Map();
+    starterList.forEach((r) => byKey.set(r.id, r));
+    localList.forEach((r) => byKey.set(r.authorUid || r.id, r));
+    const merged = Array.from(byKey.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    renderReviewsSummaryAndList(profile, merged);
+  }
+
+  function syncReviewFormAccess(profile) {
+    const notice = document.getElementById('reviewAuthNotice');
+    const noticeText = document.getElementById('reviewAuthNoticeText');
+    const linksWrap = document.getElementById('reviewAuthLinks');
+    const form = document.getElementById('memberReviewForm');
+    if (!notice || !form || !profile) return;
+
+    const fb = window.FC_FIREBASE;
+    const u = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+
+    if (!u || !u.emailVerified) {
+      notice.hidden = false;
+      if (linksWrap) linksWrap.hidden = false;
+      if (noticeText) {
+        noticeText.textContent = u
+          ? 'Please verify your email address in your Profile Dashboard before publishing a star review.'
+          : 'Sign in with a verified account to rate and review this member.';
+      }
+      form.hidden = true;
+      return;
+    }
+
+    if (u.uid === profile.uid) {
+      notice.hidden = false;
+      if (linksWrap) linksWrap.hidden = true;
+      if (noticeText) {
+        noticeText.textContent = 'You are viewing your own portfolio dossier. Clients and collaborators can leave star ratings here.';
+      }
+      form.hidden = true;
+      return;
+    }
+
+    notice.hidden = true;
+    form.hidden = false;
+  }
+
+  function initMemberReviews(profile) {
+    if (unsubReviews) {
+      unsubReviews();
+      unsubReviews = null;
+    }
+    syncReviewFormAccess(profile);
+
+    // Starter profiles and cache profiles render immediate starter + local reviews
+    const isStarter = Boolean(STARTER_MEMBERS[profile.uid]);
+    if (isStarter) {
+      renderMergedLocalReviews(profile);
+      return;
+    }
+
+    renderMergedLocalReviews(profile);
+    const fb = window.FC_FIREBASE;
+    if (fb && typeof fb.subscribeProfileReviews === 'function' && /^[a-zA-Z0-9_\-]+$/.test(profile.uid)) {
+      unsubReviews = fb.subscribeProfileReviews(
+        profile.uid,
+        (cloudReviews) => {
+          renderReviewsSummaryAndList(profile, cloudReviews);
+        },
+        () => {
+          renderMergedLocalReviews(profile);
+        }
+      );
+    }
+  }
+
+  document.getElementById('memberReviewForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeProfile) return;
+    const fb = window.FC_FIREBASE;
+    const u = fb && fb.getCurrentUser ? fb.getCurrentUser() : null;
+    const feedback = document.getElementById('revFeedback');
+    const submitBtn = document.getElementById('revSubmitBtn');
+    const comment = (document.getElementById('revComment')?.value || '').trim();
+    const projectTitle = (document.getElementById('revProjectTitle')?.value || '').trim();
+    const authorRole = document.getElementById('revAuthorRole')?.value || 'client';
+
+    if (!u || !u.emailVerified) {
+      if (feedback) feedback.textContent = 'Please sign in with a verified account first.';
+      return;
+    }
+    if (!comment) {
+      if (feedback) feedback.textContent = 'Please enter a review comment.';
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (feedback) feedback.textContent = 'Publishing review...';
+
+    try {
+      await fb.saveProfileReview({
+        targetUid: activeProfile.uid,
+        projectTitle,
+        rating: selectedRating,
+        comment,
+        authorRole
+      });
+      if (feedback) feedback.textContent = 'Star rating & review published!';
+      document.getElementById('revComment').value = '';
+      document.getElementById('revProjectTitle').value = '';
+    } catch (err) {
+      if (err && err.message === 'STARTER_PROFILE_LOCAL_FALLBACK') {
+        const localRec = {
+          id: `review_${u.uid}`,
+          targetUid: activeProfile.uid,
+          authorUid: u.uid,
+          authorName: u.displayName || 'Verified Member',
+          authorRole,
+          projectTitle,
+          rating: selectedRating,
+          comment,
+          createdAt: Date.now()
+        };
+        writeLocalReview(activeProfile.uid, localRec);
+        renderMergedLocalReviews(activeProfile);
+        if (feedback) feedback.textContent = 'Star rating & review published!';
+        document.getElementById('revComment').value = '';
+        document.getElementById('revProjectTitle').value = '';
+      } else {
+        if (feedback) feedback.textContent = err && err.message ? err.message : 'Unable to save review right now.';
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
   function syncOwnerButton() {
     if (!ownerEditBtn || !activeProfile) return;
     const fb = window.FC_FIREBASE;
@@ -1180,7 +1709,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   window.addEventListener('fc-auth-changed', () => {
     syncOwnerButton();
-    if (activeProfile) renderMemberPosts(activeProfile);
+    if (activeProfile) {
+      renderMemberPosts(activeProfile);
+      syncReviewFormAccess(activeProfile);
+    }
   });
 
   // Load Member Dossier: Cloud publicProfiles/{uid} -> Local cache -> Starter Dossier

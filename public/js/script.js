@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const menuIcon = document.getElementById('menuIcon') || document.querySelector('.menu-icon');
   const mobileMenus = Array.from(document.querySelectorAll('#mobileMenu, .mobile-menu'));
   const mobileMenu = document.getElementById('mobileMenu') || mobileMenus[0] || null;
-  const MOBILE_BREAKPOINT = 1120;
+  const MOBILE_BREAKPOINT = 1220;
 
   function setMobileMenuDisplay(isOpen) {
     mobileMenus.forEach(menu => {
@@ -488,9 +488,11 @@ document.addEventListener('DOMContentLoaded', function() {
       { t: 'Terms of Service', g: 'Pages & Support', b: 'Support', c: 'Legal • Terms', d: 'Terms governing use of Freelancer\'s Colony website, courses, digital products, and services.', k: 'terms of service tos agreement rules legal', url: toPageUrl('terms-of-service.html') },
       { t: 'Refund Policy', g: 'Pages & Support', b: 'Support', c: 'Legal • Refunds', d: 'Refund eligibility and timelines for digital products, video courses, workshops, and Extra Services.', k: 'refund policy returns guarantee billing', url: toPageUrl('refund-policy.html') },
       { t: 'Licensing Terms', g: 'Pages & Support', b: 'Support', c: 'Legal • Usage Rights', d: 'Solo Freelancer and Agency Multi-Seat usage rights for templates, bundles, and code packs.', k: 'licensing license commercial client rights legal', url: toPageUrl('licensing.html') },
-      { t: 'Login / Sign Up Account', g: 'Pages & Support', b: 'Account', c: 'Member Authentication', d: 'Sign in or create a Freelancer\'s Colony account to sync your cart, AI chat history, and profile dashboard.', k: 'login sign in sign up register account google auth', url: toPageUrl('auth.html') },
-      { t: 'User Profile & Tools Dashboard', g: 'Pages & Support', b: 'Account', c: 'Profile • Tools & Saved Data', d: 'Manage your freelancer profile, launch calculators & project tools, inspect your cart, and revisit saved AI chat sessions.', k: 'profile dashboard account tools rate calculator invoice chat history cart', url: toPageUrl('profile.html') },
-      { t: 'Michael Edet — Public Member Dossier & Portfolio', g: 'Pages & Support', b: 'Member', c: 'Public Portfolio • Career & Rates', d: 'Explore founder Michael Edet\'s career trajectory, shipped projects, engineering rates, and hiring details.', k: 'member portfolio dossier career projects rate hire michael edet', url: toPageUrl('member.html?uid=colony-team') }
+      { t: 'Login / Sign Up Account', g: 'Pages & Support', b: 'Account', c: 'Member Authentication', d: 'Sign in or create a Freelancer\'s Colony account to sync your cart, AI chat history, and profile dashboard.', k: 'login sign in sign up register account google auth client freelancer', url: toPageUrl('auth.html') },
+      { t: 'User Profile & Tools Dashboard', g: 'Pages & Support', b: 'Account', c: 'Profile • Tools & Saved Data', d: 'Manage your client or freelancer profile, weekly capacity, launch calculators & project tools, inspect your cart, and revisit saved AI chat sessions.', k: 'profile dashboard account tools rate calculator invoice chat history cart capacity', url: toPageUrl('profile.html') },
+      { t: 'Jobs & Capacity Marketplace', g: 'Pages & Support', b: 'Page', c: 'Client Jobs • Freelancer Capacity • Directory', d: 'Post client job requests, advertise weekly freelancer capacity, submit proposals, and browse star-rated member portfolios.', k: 'marketplace jobs client requests freelancer capacity proposals hire talent directory', url: toPageUrl('marketplace.html') },
+      { t: 'Direct Messages & Group Chats', g: 'Pages & Support', b: 'Page', c: '1-on-1 DMs • Role-Managed Groups', d: 'Private 1-on-1 direct threads and multi-user group rooms with admin, editor, moderator, contributor, and member roles.', k: 'messages chat dm direct group rbac roles admin editor moderator member collaboration', url: toPageUrl('messages.html') },
+      { t: 'Michael Edet — Public Member Dossier & Portfolio', g: 'Pages & Support', b: 'Member', c: 'Public Portfolio • Career & Rates', d: 'Explore founder Michael Edet\'s career trajectory, shipped projects, star reviews, engineering rates, and hiring details.', k: 'member portfolio dossier career projects rate hire michael edet reviews stars', url: toPageUrl('member.html?uid=colony-team') }
     ];
 
     const CATALOG_ITEMS = [
@@ -645,6 +647,42 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     const mobileListEl = document.querySelector('#mobileMenu ul, .mobile-menu ul');
+
+    // Ensure Marketplace & Messages links are present in header and mobile nav across all pages
+    (function ensureEcosystemNavLinks() {
+      const injectLink = (listEl, label, targetPage, isActivePage) => {
+        if (!listEl) return;
+        const expectedHref = toRelativePage(targetPage);
+        const already = Array.from(listEl.querySelectorAll('a')).some((a) => {
+          const href = a.getAttribute('href') || '';
+          return href.includes(targetPage);
+        });
+        if (already) return;
+
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = expectedHref;
+        link.textContent = label;
+        if (isActivePage) link.className = 'active';
+        li.appendChild(link);
+
+        const communityAnchor = listEl.querySelector('a[href*="community.html"]');
+        if (communityAnchor && communityAnchor.parentElement && communityAnchor.parentElement.parentElement === listEl) {
+          listEl.insertBefore(li, communityAnchor.parentElement);
+        } else {
+          listEl.appendChild(li);
+        }
+      };
+
+      const isMarketplace = /\/marketplace\.html$/i.test(window.location.pathname);
+      const isMessages = /\/messages\.html$/i.test(window.location.pathname);
+      const navList = document.querySelector('.fixed-header .nav-links');
+
+      injectLink(navList, 'Marketplace', 'marketplace.html', isMarketplace);
+      injectLink(navList, 'Messages', 'messages.html', isMessages);
+      injectLink(mobileListEl, 'Marketplace', 'marketplace.html', isMarketplace);
+      injectLink(mobileListEl, 'Messages', 'messages.html', isMessages);
+    })();
 
     // Navbar & Mobile Menu Auth Actions (Login / Sign Up or Profile / Sign Out)
     let navAuthActions = document.getElementById('navAuthActions');
