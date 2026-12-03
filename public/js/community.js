@@ -225,12 +225,89 @@ document.addEventListener('DOMContentLoaded', () => {
     return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
+  const STARTER_AVATARS = {
+    'colony-team': '/src/assets/images/portrait_michael_edet_1796281140593.jpg',
+    'sarah-j': '/src/assets/images/portrait_sarah_johnson_1796281142327.jpg',
+    'michael-t': '/src/assets/images/portrait_michael_tech_1796281142114.jpg',
+    'amina-k': '/src/assets/images/portrait_amina_khalid_1796281141208.jpg',
+    'david-o': '/src/assets/images/portrait_michael_tech_1796281142114.jpg'
+  };
+
+  function getMemberProfileUrl(uid, name) {
+    if (window.FC_GET_MEMBER_URL) {
+      return window.FC_GET_MEMBER_URL(uid, name);
+    }
+    const cleanUid = String(uid || '').trim();
+    const cleanName = String(name || '').trim();
+    if (cleanUid) return `member.html?uid=${encodeURIComponent(cleanUid)}`;
+    return `member.html?name=${encodeURIComponent(cleanName || 'Colony Member')}`;
+  }
+
+  function safePortraitUrl(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (
+      s.startsWith('https://') ||
+      s.startsWith('http://') ||
+      s.startsWith('/uploads/') ||
+      s.startsWith('/src/assets/') ||
+      s.startsWith('/image/') ||
+      s.startsWith('../')
+    ) {
+      return s;
+    }
+    return '';
+  }
+
+  function resolveMemberPhoto(uid, name, explicitUrl) {
+    const direct = safePortraitUrl(explicitUrl);
+    if (direct) return direct;
+    if (currentUser && uid && uid === currentUser.uid && currentUser.photoURL) {
+      const own = safePortraitUrl(currentUser.photoURL);
+      if (own) return own;
+    }
+    try {
+      const dir = JSON.parse(localStorage.getItem('fc_member_directory_v1') || '{}');
+      if (uid && dir && dir[uid] && dir[uid].photoURL) {
+        const cached = safePortraitUrl(dir[uid].photoURL);
+        if (cached) return cached;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    if (uid && STARTER_AVATARS[uid]) return STARTER_AVATARS[uid];
+    const lowerName = String(name || '').trim().toLowerCase();
+    if (lowerName.includes('michael edet')) return STARTER_AVATARS['colony-team'];
+    if (lowerName.startsWith('sarah j')) return STARTER_AVATARS['sarah-j'];
+    if (lowerName.startsWith('michael t') || lowerName.startsWith('marcus t')) return STARTER_AVATARS['michael-t'];
+    if (lowerName.startsWith('amina k') || lowerName.startsWith('lisa m') || lowerName.startsWith('priya k')) return STARTER_AVATARS['amina-k'];
+    return '';
+  }
+
+  function populateAvatarBadge(container, uid, name, explicitPhotoUrl) {
+    if (!container) return;
+    const displayName = name || 'Colony Member';
+    const photo = resolveMemberPhoto(uid, displayName, explicitPhotoUrl);
+    container.innerHTML = '';
+    if (photo) {
+      const img = document.createElement('img');
+      img.src = photo;
+      img.alt = displayName;
+      img.onerror = function () {
+        container.textContent = initialsFor(displayName);
+      };
+      container.appendChild(img);
+    } else {
+      container.textContent = initialsFor(displayName);
+    }
+  }
+
   function isSafeMediaUrl(url) {
     const s = String(url || '').trim();
     if (!s) return false;
     const lower = s.toLowerCase();
     if (lower.startsWith('javascript:') || lower.startsWith('vbscript:')) return false;
-    return s.startsWith('/uploads/') || s.startsWith('../image/') || s.startsWith('/image/') || s.startsWith('https://') || s.startsWith('http://') || s.startsWith('blob:');
+    return s.startsWith('/uploads/') || s.startsWith('../image/') || s.startsWith('/image/') || s.startsWith('/src/assets/') || s.startsWith('https://') || s.startsWith('http://') || s.startsWith('blob:');
   }
 
   function getDocExtension(filename) {
@@ -896,14 +973,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const authorWrap = document.createElement('div');
       authorWrap.className = 'post-author-wrap';
+      const authorProfileHref = getMemberProfileUrl(post.authorUid, post.authorName);
+
+      const avatarLink = document.createElement('a');
+      avatarLink.href = authorProfileHref;
+      avatarLink.className = 'post-author-avatar-link';
+      avatarLink.title = `View ${post.authorName || 'Member'}'s Portfolio`;
+      avatarLink.setAttribute('aria-label', `View ${post.authorName || 'Member'}'s profile`);
       const avatar = document.createElement('span');
       avatar.className = 'post-author-avatar';
-      avatar.textContent = initialsFor(post.authorName);
+      populateAvatarBadge(avatar, post.authorUid, post.authorName, post.authorPhotoUrl);
+      avatarLink.appendChild(avatar);
 
       const authorMeta = document.createElement('div');
       authorMeta.className = 'post-author-details';
+      const authorLink = document.createElement('a');
+      authorLink.href = authorProfileHref;
+      authorLink.className = 'post-author-link';
+      authorLink.title = `View ${post.authorName || 'Member'}'s Portfolio`;
       const authorNameEl = document.createElement('strong');
       authorNameEl.textContent = post.authorName || 'Colony Member';
+      authorLink.appendChild(authorNameEl);
 
       const subLine = document.createElement('div');
       subLine.className = 'post-meta-line';
@@ -913,9 +1003,9 @@ document.addEventListener('DOMContentLoaded', () => {
       metaParts.push(formatRelativeTime(post.createdAt));
       subLine.textContent = metaParts.join(' · ');
 
-      authorMeta.appendChild(authorNameEl);
+      authorMeta.appendChild(authorLink);
       authorMeta.appendChild(subLine);
-      authorWrap.appendChild(avatar);
+      authorWrap.appendChild(avatarLink);
       authorWrap.appendChild(authorMeta);
       head.appendChild(authorWrap);
 
@@ -1110,19 +1200,31 @@ document.addEventListener('DOMContentLoaded', () => {
           postComments.forEach(c => {
             const cItem = document.createElement('div');
             cItem.className = 'post-comment-item';
+            const cProfileHref = getMemberProfileUrl(c.authorUid, c.authorName);
+
+            const cAvLink = document.createElement('a');
+            cAvLink.href = cProfileHref;
+            cAvLink.className = 'comment-avatar-link';
+            cAvLink.title = `View ${c.authorName || 'Member'}'s Portfolio`;
             const cAv = document.createElement('span');
             cAv.className = 'comment-mini-avatar';
-            cAv.textContent = initialsFor(c.authorName);
+            populateAvatarBadge(cAv, c.authorUid, c.authorName, c.authorPhotoUrl);
+            cAvLink.appendChild(cAv);
 
             const cBody = document.createElement('div');
             cBody.className = 'comment-mini-body';
             const cTop = document.createElement('div');
             cTop.className = 'comment-mini-head';
+            const cAuthorLink = document.createElement('a');
+            cAuthorLink.href = cProfileHref;
+            cAuthorLink.className = 'comment-author-link';
+            cAuthorLink.title = `View ${c.authorName || 'Member'}'s Portfolio`;
             const cAuthor = document.createElement('strong');
             cAuthor.textContent = c.authorName || 'Member';
+            cAuthorLink.appendChild(cAuthor);
             const cTime = document.createElement('span');
             cTime.textContent = formatRelativeTime(c.createdAt);
-            cTop.appendChild(cAuthor);
+            cTop.appendChild(cAuthorLink);
             cTop.appendChild(cTime);
 
             if (currentUser && c.authorUid === currentUser.uid) {
@@ -1153,7 +1255,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cBody.appendChild(cTop);
             cBody.appendChild(cText);
 
-            cItem.appendChild(cAv);
+            cItem.appendChild(cAvLink);
             cItem.appendChild(cBody);
             listBox.appendChild(cItem);
           });
@@ -1257,9 +1359,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (isLoggedIn) {
       const displayName = currentUser.displayName || 'Member';
-      if (memberWelcomeText) memberWelcomeText.textContent = `Member Workspace · ${displayName}`;
-      if (composerAvatar) composerAvatar.textContent = initialsFor(displayName);
-      if (composerAuthorTitle) composerAuthorTitle.textContent = `Create a Post as ${displayName}`;
+      const selfProfileHref = getMemberProfileUrl(currentUser.uid, displayName);
+      if (memberWelcomeText) {
+        memberWelcomeText.innerHTML = '';
+        memberWelcomeText.appendChild(document.createTextNode('Member Workspace · '));
+        const welcomeLink = document.createElement('a');
+        welcomeLink.href = selfProfileHref;
+        welcomeLink.className = 'fc-profile-link';
+        welcomeLink.textContent = displayName;
+        memberWelcomeText.appendChild(welcomeLink);
+      }
+      if (composerAvatar) {
+        populateAvatarBadge(composerAvatar, currentUser.uid, displayName, currentUser.photoURL);
+        composerAvatar.style.cursor = 'pointer';
+        composerAvatar.title = 'View Your Public Portfolio';
+        composerAvatar.onclick = () => { window.location.href = selfProfileHref; };
+      }
+      if (composerAuthorTitle) {
+        composerAuthorTitle.innerHTML = '';
+        composerAuthorTitle.appendChild(document.createTextNode('Create a Post as '));
+        const compLink = document.createElement('a');
+        compLink.href = selfProfileHref;
+        compLink.className = 'fc-profile-link';
+        compLink.textContent = displayName;
+        composerAuthorTitle.appendChild(compLink);
+      }
       if (composerSyncNote) {
         composerSyncNote.textContent = currentUser.emailVerified
           ? 'Synced live with Freelancer Colony cloud feed. Upload pictures, audio notes, and documents.'
@@ -1270,6 +1394,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           const prof = await window.FC_FIREBASE.getProfile();
           if (prof && prof.headline) userProfileHeadline = prof.headline;
+          if (prof && prof.photoURL && composerAvatar) {
+            populateAvatarBadge(composerAvatar, currentUser.uid, prof.displayName || displayName, prof.photoURL);
+          }
         } catch {
           // ignore
         }

@@ -1,9 +1,13 @@
 document.addEventListener('DOMContentLoaded', function() {
+  const MEMBER_DIRECTORY_KEY = 'fc_member_directory_v1';
+
   const avatarLg = document.getElementById('profileAvatarLg');
   const roleBadge = document.getElementById('profileRoleBadge');
   const verifyBadge = document.getElementById('profileVerifyBadge');
   const heroName = document.getElementById('profileHeroName');
   const heroHeadline = document.getElementById('profileHeroHeadline');
+  const viewPublicBtn = document.getElementById('profileViewPublicBtn');
+  const settingsPreviewBtn = document.getElementById('settingsPreviewPublicBtn');
   const loginBtn = document.getElementById('profileLoginBtn');
   const signupBtn = document.getElementById('profileSignupBtn');
   const signOutBtn = document.getElementById('profileSignOutBtn');
@@ -24,6 +28,21 @@ document.addEventListener('DOMContentLoaded', function() {
   const profSaveBtn = document.getElementById('profSaveBtn');
   const profSaveFeedback = document.getElementById('profSaveFeedback');
 
+  const photoPreview = document.getElementById('profPhotoPreview');
+  const photoUrlInput = document.getElementById('profPhotoUrl');
+  const photoFileInput = document.getElementById('profPhotoFile');
+  const photoUploadBtn = document.getElementById('profPhotoUploadBtn');
+  const photoFeedback = document.getElementById('profPhotoFeedback');
+
+  const expListEl = document.getElementById('profExpList');
+  const addExpRowBtn = document.getElementById('addExpRowBtn');
+  const projectsListEl = document.getElementById('profProjectsList');
+  const addProjectRowBtn = document.getElementById('addProjectRowBtn');
+
+  let experienceRows = [];
+  let projectRows = [];
+  let activeUid = '';
+
   const tabBtns = document.querySelectorAll('.dashboard-tab');
   const tabPanels = document.querySelectorAll('.dashboard-panel');
 
@@ -43,6 +62,10 @@ document.addEventListener('DOMContentLoaded', function() {
       activateTab(btn.getAttribute('data-dash-tab'));
     });
   });
+
+  if (window.location.hash === '#dashPanel-settings' || window.location.hash === '#settings') {
+    activateTab('settings');
+  }
 
   // Tools shortcuts
   document.querySelectorAll('[data-ai-role]').forEach(btn => {
@@ -72,6 +95,356 @@ document.addEventListener('DOMContentLoaded', function() {
   signOutBtn?.addEventListener('click', () => {
     window.FC_FIREBASE?.signOut().catch(() => {});
   });
+
+  function safeImageUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (
+      val.startsWith('https://') ||
+      val.startsWith('http://') ||
+      val.startsWith('/uploads/') ||
+      val.startsWith('/src/assets/') ||
+      val.startsWith('/image/')
+    ) {
+      return val;
+    }
+    return '';
+  }
+
+  function getInitials(name) {
+    return (
+      String(name || 'FC')
+        .split(/[\s@._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(s => s[0].toUpperCase())
+        .join('') || 'FC'
+    );
+  }
+
+  function writeMemberDirectoryCache(profile) {
+    if (!profile || !profile.uid) return;
+    try {
+      const cache = JSON.parse(localStorage.getItem(MEMBER_DIRECTORY_KEY) || '{}') || {};
+      cache[profile.uid] = {
+        uid: profile.uid,
+        displayName: profile.displayName,
+        headline: profile.headline || '',
+        photoURL: profile.photoURL || '',
+        bio: profile.bio || '',
+        careerSummary: profile.careerSummary || '',
+        yearsExperience: Number(profile.yearsExperience) || 0,
+        availability: profile.availability || 'available',
+        publicLocation: profile.publicLocation || profile.location || '',
+        languages: Array.isArray(profile.languages) ? profile.languages : ['English'],
+        skills: Array.isArray(profile.skills) ? profile.skills : [],
+        hourlyRate: Number(profile.hourlyRate) || 0,
+        projectRateMin: Number(profile.projectRateMin) || 0,
+        education: Array.isArray(profile.education) ? profile.education : [],
+        experience: Array.isArray(profile.experience) ? profile.experience : [],
+        projects: Array.isArray(profile.projects) ? profile.projects : [],
+        socialLinks: profile.socialLinks || {}
+      };
+      localStorage.setItem(MEMBER_DIRECTORY_KEY, JSON.stringify(cache));
+    } catch {
+      // ignore storage limits
+    }
+  }
+
+  function renderAvatarContainer(container, photoUrl, displayName) {
+    if (!container) return;
+    const clean = safeImageUrl(photoUrl);
+    container.innerHTML = '';
+    if (clean) {
+      const img = document.createElement('img');
+      img.src = clean;
+      img.alt = displayName || 'Member portrait';
+      img.onerror = function() {
+        container.textContent = getInitials(displayName);
+      };
+      container.appendChild(img);
+    } else {
+      container.textContent = getInitials(displayName);
+    }
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error(`Unable to read "${file.name}".`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadImageAsset(file) {
+    if (!file) throw new Error('No file selected.');
+    if (file.size > 12 * 1024 * 1024) {
+      throw new Error(`"${file.name}" exceeds the 12 MB upload limit.`);
+    }
+    const token = window.FC_FIREBASE && window.FC_FIREBASE.getIdToken ? await window.FC_FIREBASE.getIdToken() : null;
+    if (!token) throw new Error('Please sign in first to upload images.');
+    const dataUrl = await readFileAsDataUrl(file);
+    const res = await fetch('/api/community/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        dataBase64: dataUrl
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Upload failed.');
+    }
+    if (!data.url) throw new Error('Server did not return an uploaded file URL.');
+    return data.url;
+  }
+
+  photoUploadBtn?.addEventListener('click', () => {
+    photoFileInput?.click();
+  });
+
+  photoFileInput?.addEventListener('change', async () => {
+    const file = photoFileInput.files && photoFileInput.files[0];
+    if (!file) return;
+    if (photoFeedback) photoFeedback.textContent = 'Uploading portrait...';
+    photoUploadBtn.disabled = true;
+    try {
+      const url = await uploadImageAsset(file);
+      if (photoUrlInput) photoUrlInput.value = url;
+      const currentName = (document.getElementById('profDisplayName')?.value || heroName?.textContent || 'FC').trim();
+      renderAvatarContainer(photoPreview, url, currentName);
+      renderAvatarContainer(avatarLg, url, currentName);
+      if (photoFeedback) photoFeedback.textContent = 'Portrait uploaded. Click Save & Publish Portfolio below.';
+    } catch (err) {
+      if (photoFeedback) photoFeedback.textContent = err && err.message ? err.message : 'Upload failed.';
+    } finally {
+      photoUploadBtn.disabled = false;
+      photoFileInput.value = '';
+    }
+  });
+
+  photoUrlInput?.addEventListener('input', () => {
+    const currentName = (document.getElementById('profDisplayName')?.value || heroName?.textContent || 'FC').trim();
+    renderAvatarContainer(photoPreview, photoUrlInput.value, currentName);
+  });
+
+  // Experience Timeline Builder
+  function renderExpRows() {
+    if (!expListEl) return;
+    expListEl.innerHTML = '';
+    if (!experienceRows.length) {
+      const hint = document.createElement('p');
+      hint.className = 'estimator-copy-feedback';
+      hint.textContent = 'No career entries added yet. Click "Add Role" to showcase your career trajectory.';
+      expListEl.appendChild(hint);
+      return;
+    }
+
+    experienceRows.forEach((row, idx) => {
+      const card = document.createElement('div');
+      card.className = 'studio-repeater-item';
+
+      const top = document.createElement('div');
+      top.className = 'studio-repeater-top';
+      const title = document.createElement('strong');
+      title.textContent = `Role #${idx + 1}`;
+      const remBtn = document.createElement('button');
+      remBtn.type = 'button';
+      remBtn.className = 'btn btn-small btn-outline';
+      remBtn.textContent = 'Remove';
+      remBtn.addEventListener('click', () => {
+        experienceRows.splice(idx, 1);
+        renderExpRows();
+      });
+      top.appendChild(title);
+      top.appendChild(remBtn);
+
+      const grid = document.createElement('div');
+      grid.className = 'profile-form-grid';
+
+      const roleWrap = createField('Title / Role', 'text', row.role || '', 120, 'e.g., Senior UI Designer', v => { row.role = v; });
+      const compWrap = createField('Company / Studio', 'text', row.company || '', 120, 'e.g., Acme Studio', v => { row.company = v; });
+      const perWrap = createField('Period', 'text', row.period || '', 60, 'e.g., 2022 — Present', v => { row.period = v; });
+
+      grid.appendChild(roleWrap);
+      grid.appendChild(compWrap);
+      grid.appendChild(perWrap);
+
+      const sumWrap = createTextareaField('Impact & Responsibilities', row.summary || '', 400, 2, 'Key deliverables or outcomes achieved...', v => { row.summary = v; });
+
+      card.appendChild(top);
+      card.appendChild(grid);
+      card.appendChild(sumWrap);
+      expListEl.appendChild(card);
+    });
+  }
+
+  addExpRowBtn?.addEventListener('click', () => {
+    if (experienceRows.length >= 8) return;
+    experienceRows.push({
+      id: 'exp-' + Date.now() + '-' + (experienceRows.length + 1),
+      role: '',
+      company: '',
+      period: '',
+      summary: ''
+    });
+    renderExpRows();
+  });
+
+  // Portfolio Projects Builder
+  function renderProjectRows() {
+    if (!projectsListEl) return;
+    projectsListEl.innerHTML = '';
+    if (!projectRows.length) {
+      const hint = document.createElement('p');
+      hint.className = 'estimator-copy-feedback';
+      hint.textContent = 'No portfolio projects added yet. Click "Add Project" to build your visual case study showcase.';
+      projectsListEl.appendChild(hint);
+      return;
+    }
+
+    projectRows.forEach((proj, idx) => {
+      const card = document.createElement('div');
+      card.className = 'studio-repeater-item';
+
+      const top = document.createElement('div');
+      top.className = 'studio-repeater-top';
+      const title = document.createElement('strong');
+      title.textContent = `Case Study #${idx + 1}`;
+      const remBtn = document.createElement('button');
+      remBtn.type = 'button';
+      remBtn.className = 'btn btn-small btn-outline';
+      remBtn.textContent = 'Remove';
+      remBtn.addEventListener('click', () => {
+        projectRows.splice(idx, 1);
+        renderProjectRows();
+      });
+      top.appendChild(title);
+      top.appendChild(remBtn);
+
+      const grid = document.createElement('div');
+      grid.className = 'profile-form-grid';
+      grid.appendChild(createField('Project Title', 'text', proj.title || '', 140, 'e.g., SaaS Analytics Redesign', v => { proj.title = v; }));
+      grid.appendChild(createField('Category', 'text', proj.category || '', 60, 'e.g., UI/UX · Full-Stack', v => { proj.category = v; }));
+      grid.appendChild(createField('Year', 'text', proj.year || '', 20, '2025', v => { proj.year = v; }));
+      grid.appendChild(createField('Your Role', 'text', proj.role || '', 100, 'e.g., Lead Designer', v => { proj.role = v; }));
+      grid.appendChild(createField('Live Project URL (optional)', 'url', proj.liveUrl || '', 400, 'https://example.com', v => { proj.liveUrl = v; }));
+
+      // Cover URL + Upload button
+      const coverField = document.createElement('div');
+      coverField.className = 'auth-field';
+      const coverLbl = document.createElement('label');
+      coverLbl.textContent = 'Project Cover Image';
+      const coverRow = document.createElement('div');
+      coverRow.className = 'studio-project-cover-row';
+      const coverInput = document.createElement('input');
+      coverInput.type = 'text';
+      coverInput.maxLength = 500;
+      coverInput.placeholder = '/uploads/... or https://...';
+      coverInput.value = proj.coverUrl || '';
+      coverInput.style.flex = '1';
+      coverInput.addEventListener('input', () => { proj.coverUrl = coverInput.value; });
+
+      const fileIn = document.createElement('input');
+      fileIn.type = 'file';
+      fileIn.accept = 'image/png,image/jpeg,image/webp,image/gif';
+      fileIn.hidden = true;
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'btn btn-small btn-outline';
+      upBtn.textContent = 'Upload Cover';
+      upBtn.addEventListener('click', () => fileIn.click());
+
+      fileIn.addEventListener('change', async () => {
+        const f = fileIn.files && fileIn.files[0];
+        if (!f) return;
+        upBtn.disabled = true;
+        upBtn.textContent = 'Uploading...';
+        try {
+          const url = await uploadImageAsset(f);
+          proj.coverUrl = url;
+          coverInput.value = url;
+          upBtn.textContent = 'Uploaded';
+        } catch {
+          upBtn.textContent = 'Retry Upload';
+        } finally {
+          upBtn.disabled = false;
+          fileIn.value = '';
+        }
+      });
+
+      coverRow.appendChild(coverInput);
+      coverRow.appendChild(fileIn);
+      coverRow.appendChild(upBtn);
+      coverField.appendChild(coverLbl);
+      coverField.appendChild(coverRow);
+      grid.appendChild(coverField);
+
+      const sumWrap = createTextareaField('Project Summary & Scope', proj.summary || '', 600, 2, 'What problem did you solve and how?', v => { proj.summary = v; });
+      const outWrap = createField('Measurable Outcome (optional)', 'text', proj.outcome || '', 180, 'e.g., Increased checkout conversion by 32%', v => { proj.outcome = v; });
+
+      card.appendChild(top);
+      card.appendChild(grid);
+      card.appendChild(sumWrap);
+      card.appendChild(outWrap);
+      projectsListEl.appendChild(card);
+    });
+  }
+
+  addProjectRowBtn?.addEventListener('click', () => {
+    if (projectRows.length >= 8) return;
+    projectRows.push({
+      id: 'proj-' + Date.now() + '-' + (projectRows.length + 1),
+      title: '',
+      category: 'Case Study',
+      year: String(new Date().getFullYear()),
+      role: '',
+      summary: '',
+      outcome: '',
+      coverUrl: '',
+      liveUrl: ''
+    });
+    renderProjectRows();
+  });
+
+  function createField(labelText, type, initialVal, maxLen, placeholder, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'auth-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = labelText;
+    const inp = document.createElement('input');
+    inp.type = type;
+    inp.maxLength = maxLen;
+    inp.placeholder = placeholder || '';
+    inp.value = initialVal || '';
+    inp.addEventListener('input', () => onChange(inp.value));
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  function createTextareaField(labelText, initialVal, maxLen, rows, placeholder, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'auth-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = labelText;
+    const ta = document.createElement('textarea');
+    ta.rows = rows || 2;
+    ta.maxLength = maxLen;
+    ta.placeholder = placeholder || '';
+    ta.value = initialVal || '';
+    ta.addEventListener('input', () => onChange(ta.value));
+    wrap.appendChild(lbl);
+    wrap.appendChild(ta);
+    return wrap;
+  }
 
   // Built-in Quote & Invoice Estimator
   const estClientName = document.getElementById('estClientName');
@@ -273,23 +646,39 @@ document.addEventListener('DOMContentLoaded', function() {
     dashChatsContainer.appendChild(list);
   }
 
-  // Hydrate User Profile State
-  function getInitials(name) {
-    return String(name || 'FC')
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(s => s[0].toUpperCase())
-      .join('') || 'FC';
+  function updatePublicProfileLinks(uid, displayName) {
+    const memberUrl = uid
+      ? `member.html?uid=${encodeURIComponent(uid)}`
+      : `member.html?name=${encodeURIComponent(displayName || 'Colony Member')}`;
+    if (viewPublicBtn) {
+      viewPublicBtn.href = memberUrl;
+      viewPublicBtn.hidden = !uid;
+    }
+    if (settingsPreviewBtn) {
+      settingsPreviewBtn.href = memberUrl;
+      settingsPreviewBtn.hidden = !uid;
+    }
+    if (avatarLg) {
+      avatarLg.style.cursor = uid ? 'pointer' : '';
+      avatarLg.title = uid ? 'View Public Member Portfolio' : '';
+      avatarLg.onclick = uid ? () => { window.location.href = memberUrl; } : null;
+    }
+    if (heroName) {
+      heroName.style.cursor = uid ? 'pointer' : '';
+      heroName.title = uid ? 'View Public Member Portfolio' : '';
+      heroName.onclick = uid ? () => { window.location.href = memberUrl; } : null;
+    }
   }
 
   async function renderUserWorkspace(user) {
     if (!user) {
+      activeUid = '';
       if (avatarLg) avatarLg.textContent = 'FC';
       if (roleBadge) roleBadge.textContent = 'Guest Workspace';
       if (verifyBadge) verifyBadge.hidden = true;
       if (heroName) heroName.textContent = 'Freelancer Member Workspace';
       if (heroHeadline) heroHeadline.textContent = 'Sign in to sync your profile, cart, and AI chat history across devices — or launch any tool below right now.';
+      updatePublicProfileLinks('', '');
       if (loginBtn) loginBtn.hidden = false;
       if (signupBtn) signupBtn.hidden = false;
       if (signOutBtn) signOutBtn.hidden = true;
@@ -301,17 +690,15 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
+    activeUid = user.uid;
     if (loginBtn) loginBtn.hidden = true;
     if (signupBtn) signupBtn.hidden = true;
     if (signOutBtn) signOutBtn.hidden = false;
 
-    if (avatarLg) {
-      if (user.photoURL) {
-        avatarLg.innerHTML = `<img src="${user.photoURL}" alt="${user.displayName || 'Profile Avatar'}">`;
-      } else {
-        avatarLg.textContent = getInitials(user.displayName || user.email);
-      }
-    }
+    const currentName = user.displayName || user.email || 'Member';
+    renderAvatarContainer(avatarLg, user.photoURL, currentName);
+    renderAvatarContainer(photoPreview, user.photoURL, currentName);
+    updatePublicProfileLinks(user.uid, currentName);
 
     if (roleBadge) roleBadge.textContent = 'Verified Colony Member';
     if (verifyBadge) {
@@ -323,7 +710,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (verifyBanner) verifyBanner.hidden = Boolean(user.emailVerified);
-    if (heroName) heroName.textContent = user.displayName || user.email || 'Member';
+    if (heroName) heroName.textContent = currentName;
     if (heroHeadline) heroHeadline.textContent = user.email || 'Independent Freelancer & Colony Member';
 
     if (!user.emailVerified) {
@@ -341,7 +728,9 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       const profile = await window.FC_FIREBASE.getProfile();
       if (profile) {
-        if (heroName) heroName.textContent = profile.displayName || user.displayName || 'Member';
+        writeMemberDirectoryCache(profile);
+        const nameToShow = profile.displayName || currentName;
+        if (heroName) heroName.textContent = nameToShow;
         if (heroHeadline) heroHeadline.textContent = profile.headline || user.email || 'Independent Freelancer & Member';
         if (kpiRateValue) {
           kpiRateValue.textContent = profile.hourlyRate > 0 ? `$${profile.hourlyRate}/hr` : 'Not set';
@@ -350,13 +739,36 @@ document.addEventListener('DOMContentLoaded', function() {
           estRate.value = String(profile.hourlyRate);
           renderEstimator();
         }
+        renderAvatarContainer(avatarLg, profile.photoURL || user.photoURL, nameToShow);
+        renderAvatarContainer(photoPreview, profile.photoURL || user.photoURL, nameToShow);
+        updatePublicProfileLinks(user.uid, nameToShow);
+
+        if (photoUrlInput) photoUrlInput.value = profile.photoURL || '';
         document.getElementById('profDisplayName').value = profile.displayName || '';
         document.getElementById('profHeadline').value = profile.headline || '';
+        document.getElementById('profAvailability').value = profile.availability || 'available';
+        document.getElementById('profYearsExp').value = profile.yearsExperience > 0 ? String(profile.yearsExperience) : '';
         document.getElementById('profHourlyRate').value = profile.hourlyRate > 0 ? String(profile.hourlyRate) : '';
+        document.getElementById('profProjectRateMin').value = profile.projectRateMin > 0 ? String(profile.projectRateMin) : '';
+        document.getElementById('profPublicLocation').value = profile.publicLocation || '';
+        document.getElementById('profLanguages').value = Array.isArray(profile.languages) ? profile.languages.join(', ') : '';
         document.getElementById('profSkills').value = Array.isArray(profile.skills) ? profile.skills.join(', ') : '';
         document.getElementById('profLocation').value = profile.location || '';
-        document.getElementById('profWebsite').value = profile.website || '';
+        document.getElementById('profWebsite').value = (profile.socialLinks && profile.socialLinks.website) || profile.website || '';
         document.getElementById('profBio').value = profile.bio || '';
+        document.getElementById('profCareerSummary').value = profile.careerSummary || '';
+        document.getElementById('profEducation').value = Array.isArray(profile.education) ? profile.education.join('\n') : '';
+
+        const links = profile.socialLinks || {};
+        document.getElementById('profSocialLinkedin').value = links.linkedin || '';
+        document.getElementById('profSocialGithub').value = links.github || '';
+        document.getElementById('profSocialBehance').value = links.behance || '';
+        document.getElementById('profSocialTwitter').value = links.twitter || '';
+
+        experienceRows = Array.isArray(profile.experience) ? profile.experience.map(item => ({ ...item })) : [];
+        projectRows = Array.isArray(profile.projects) ? profile.projects.map(item => ({ ...item })) : [];
+        renderExpRows();
+        renderProjectRows();
       }
     } catch (err) {
       console.error('Failed to load member profile:', err);
@@ -398,22 +810,60 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     profSaveBtn.disabled = true;
-    if (profSaveFeedback) profSaveFeedback.textContent = 'Saving...';
+    if (profSaveFeedback) profSaveFeedback.textContent = 'Publishing portfolio...';
+
+    const eduLines = (document.getElementById('profEducation')?.value || '')
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+
+    const cleanedExp = experienceRows
+      .filter(r => r.role && r.role.trim() && r.company && r.company.trim())
+      .slice(0, 8);
+
+    const cleanedProjects = projectRows
+      .filter(p => p.title && p.title.trim() && p.summary && p.summary.trim())
+      .slice(0, 8);
+
+    const websiteVal = document.getElementById('profWebsite')?.value || '';
 
     try {
       const updated = await window.FC_FIREBASE.saveProfile({
         displayName,
         headline: document.getElementById('profHeadline')?.value || '',
+        photoURL: photoUrlInput?.value || '',
+        availability: document.getElementById('profAvailability')?.value || 'available',
+        yearsExperience: document.getElementById('profYearsExp')?.value || 0,
         hourlyRate: document.getElementById('profHourlyRate')?.value || 0,
+        projectRateMin: document.getElementById('profProjectRateMin')?.value || 0,
+        publicLocation: document.getElementById('profPublicLocation')?.value || '',
+        languages: document.getElementById('profLanguages')?.value || 'English',
         skills: document.getElementById('profSkills')?.value || '',
         location: document.getElementById('profLocation')?.value || '',
-        website: document.getElementById('profWebsite')?.value || '',
-        bio: document.getElementById('profBio')?.value || ''
+        website: websiteVal,
+        bio: document.getElementById('profBio')?.value || '',
+        careerSummary: document.getElementById('profCareerSummary')?.value || '',
+        education: eduLines,
+        experience: cleanedExp,
+        projects: cleanedProjects,
+        socialLinks: {
+          website: websiteVal,
+          linkedin: document.getElementById('profSocialLinkedin')?.value || '',
+          github: document.getElementById('profSocialGithub')?.value || '',
+          behance: document.getElementById('profSocialBehance')?.value || '',
+          twitter: document.getElementById('profSocialTwitter')?.value || ''
+        }
       });
+
+      writeMemberDirectoryCache(updated);
       if (heroName) heroName.textContent = updated.displayName;
       if (heroHeadline) heroHeadline.textContent = updated.headline || updated.email;
       if (kpiRateValue) kpiRateValue.textContent = updated.hourlyRate > 0 ? `$${updated.hourlyRate}/hr` : 'Not set';
-      if (profSaveFeedback) profSaveFeedback.textContent = 'Profile saved cleanly!';
+      renderAvatarContainer(avatarLg, updated.photoURL, updated.displayName);
+      renderAvatarContainer(photoPreview, updated.photoURL, updated.displayName);
+      updatePublicProfileLinks(updated.uid || activeUid, updated.displayName);
+      if (profSaveFeedback) profSaveFeedback.textContent = 'Portfolio published and synced cleanly!';
     } catch (err) {
       if (profSaveFeedback) profSaveFeedback.textContent = err && err.message ? err.message : 'Save failed.';
     } finally {
@@ -421,6 +871,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
+  renderExpRows();
+  renderProjectRows();
   renderDashboardCart();
   renderDashboardChats();
 

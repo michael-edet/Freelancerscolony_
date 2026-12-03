@@ -2161,6 +2161,13 @@
         const text = document.getElementById('commentText').value.trim();
         if (!name || !text) return;
 
+        const currentUser = window.FC_FIREBASE && window.FC_FIREBASE.getCurrentUser
+          ? window.FC_FIREBASE.getCurrentUser()
+          : null;
+        const memberHref = window.FC_GET_MEMBER_URL
+          ? window.FC_GET_MEMBER_URL(currentUser && currentUser.uid ? currentUser.uid : '', name)
+          : `member.html?name=${encodeURIComponent(name)}`;
+
         const initials = name
           .split(/\s+/)
           .filter(Boolean)
@@ -2172,10 +2179,12 @@
         commentEl.className = 'comment';
         commentEl.innerHTML = `
           <div class="comment-author">
-            <span class="comment-avatar-badge" aria-hidden="true"></span>
+            <a class="comment-avatar-link" href="#">
+              <span class="comment-avatar-badge" aria-hidden="true"></span>
+            </a>
             <div class="comment-author-meta">
               <div class="comment-name-row">
-                <h4></h4>
+                <h4><a class="comment-author-link" href="#"></a></h4>
                 <span class="comment-role-pill">Community Member</span>
               </div>
               <span class="comment-date"><i class="far fa-clock" aria-hidden="true"></i> Just now</span>
@@ -2190,8 +2199,17 @@
             </button>
           </div>
         `;
+        const avLink = commentEl.querySelector('.comment-avatar-link');
+        const nameLink = commentEl.querySelector('.comment-author-link');
+        if (avLink) {
+          avLink.href = memberHref;
+          avLink.setAttribute('aria-label', `View ${name}'s portfolio`);
+        }
+        if (nameLink) {
+          nameLink.href = memberHref;
+          nameLink.textContent = name;
+        }
         commentEl.querySelector('.comment-avatar-badge').textContent = initials;
-        commentEl.querySelector('.comment-name-row h4').textContent = name;
         commentEl.querySelector('.comment-content p').textContent = text;
         commentsList.prepend(commentEl);
         commentForm.reset();

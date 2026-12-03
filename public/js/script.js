@@ -254,6 +254,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     return (inHtmlDir ? '' : 'html/') + p;
   };
+  window.FC_GET_MEMBER_URL = function (uid, name) {
+    const cleanUid = String(uid || '').trim();
+    const cleanName = String(name || '').trim();
+    const qs = cleanUid
+      ? 'uid=' + encodeURIComponent(cleanUid)
+      : 'name=' + encodeURIComponent(cleanName || 'Michael Edet');
+    return toRelativePage('member.html') + '?' + qs;
+  };
   if (!window.FC_FIREBASE && !document.querySelector('script[src*="fc-firebase.js"]')) {
     const fbScript = document.createElement('script');
     fbScript.src = inHtmlDir ? '../js/fc-firebase.js' : 'js/fc-firebase.js';
@@ -481,7 +489,8 @@ document.addEventListener('DOMContentLoaded', function() {
       { t: 'Refund Policy', g: 'Pages & Support', b: 'Support', c: 'Legal • Refunds', d: 'Refund eligibility and timelines for digital products, video courses, workshops, and Extra Services.', k: 'refund policy returns guarantee billing', url: toPageUrl('refund-policy.html') },
       { t: 'Licensing Terms', g: 'Pages & Support', b: 'Support', c: 'Legal • Usage Rights', d: 'Solo Freelancer and Agency Multi-Seat usage rights for templates, bundles, and code packs.', k: 'licensing license commercial client rights legal', url: toPageUrl('licensing.html') },
       { t: 'Login / Sign Up Account', g: 'Pages & Support', b: 'Account', c: 'Member Authentication', d: 'Sign in or create a Freelancer\'s Colony account to sync your cart, AI chat history, and profile dashboard.', k: 'login sign in sign up register account google auth', url: toPageUrl('auth.html') },
-      { t: 'User Profile & Tools Dashboard', g: 'Pages & Support', b: 'Account', c: 'Profile • Tools & Saved Data', d: 'Manage your freelancer profile, launch calculators & project tools, inspect your cart, and revisit saved AI chat sessions.', k: 'profile dashboard account tools rate calculator invoice chat history cart', url: toPageUrl('profile.html') }
+      { t: 'User Profile & Tools Dashboard', g: 'Pages & Support', b: 'Account', c: 'Profile • Tools & Saved Data', d: 'Manage your freelancer profile, launch calculators & project tools, inspect your cart, and revisit saved AI chat sessions.', k: 'profile dashboard account tools rate calculator invoice chat history cart', url: toPageUrl('profile.html') },
+      { t: 'Michael Edet — Public Member Dossier & Portfolio', g: 'Pages & Support', b: 'Member', c: 'Public Portfolio • Career & Rates', d: 'Explore founder Michael Edet\'s career trajectory, shipped projects, engineering rates, and hiring details.', k: 'member portfolio dossier career projects rate hire michael edet', url: toPageUrl('member.html?uid=colony-team') }
     ];
 
     const CATALOG_ITEMS = [
@@ -669,6 +678,21 @@ document.addEventListener('DOMContentLoaded', function() {
         .join('') || 'FC';
     }
 
+    function safeNavPhotoUrl(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      if (
+        val.startsWith('https://') ||
+        val.startsWith('http://') ||
+        val.startsWith('/uploads/') ||
+        val.startsWith('/src/assets/') ||
+        val.startsWith('/image/')
+      ) {
+        return val;
+      }
+      return '';
+    }
+
     function renderNavbarAuth(user) {
       const isProfilePage = /\/profile\.html$/i.test(window.location.pathname);
       const isAuthPage = /\/auth\.html$/i.test(window.location.pathname);
@@ -683,7 +707,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
           const avatar = document.createElement('span');
           avatar.className = 'nav-avatar-initials';
-          avatar.textContent = getUserInitials(user);
+          const cleanPhoto = safeNavPhotoUrl(user.photoURL);
+          if (cleanPhoto) {
+            const img = document.createElement('img');
+            img.src = cleanPhoto;
+            img.alt = user.displayName || 'Member avatar';
+            img.onerror = function () {
+              avatar.textContent = getUserInitials(user);
+            };
+            avatar.appendChild(img);
+          } else {
+            avatar.textContent = getUserInitials(user);
+          }
 
           const label = document.createElement('span');
           label.className = 'nav-profile-name';
@@ -692,6 +727,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
           profileLink.appendChild(avatar);
           profileLink.appendChild(label);
+
+          const portfolioBtn = document.createElement('a');
+          portfolioBtn.href = window.FC_GET_MEMBER_URL(user.uid, user.displayName || '');
+          portfolioBtn.className = 'nav-auth-btn nav-auth-outline';
+          portfolioBtn.title = 'View Public Portfolio';
+          portfolioBtn.setAttribute('aria-label', 'View Public Portfolio');
+          portfolioBtn.innerHTML = '<i class="fas fa-id-badge" aria-hidden="true"></i>';
 
           const signOutBtn = document.createElement('button');
           signOutBtn.type = 'button';
@@ -703,6 +745,7 @@ document.addEventListener('DOMContentLoaded', function() {
           });
 
           navAuthActions.appendChild(profileLink);
+          navAuthActions.appendChild(portfolioBtn);
           navAuthActions.appendChild(signOutBtn);
         } else {
           const loginLink = document.createElement('a');
@@ -730,6 +773,11 @@ document.addEventListener('DOMContentLoaded', function() {
           profileLink.className = 'btn btn-small';
           profileLink.innerHTML = '<i class="fas fa-user-circle"></i> Dashboard & Tools';
 
+          const portfolioLink = document.createElement('a');
+          portfolioLink.href = window.FC_GET_MEMBER_URL(user.uid, user.displayName || '');
+          portfolioLink.className = 'btn btn-small btn-outline';
+          portfolioLink.innerHTML = '<i class="fas fa-id-badge"></i> Public Portfolio';
+
           const signOutBtn = document.createElement('button');
           signOutBtn.type = 'button';
           signOutBtn.className = 'btn btn-small btn-outline';
@@ -739,6 +787,7 @@ document.addEventListener('DOMContentLoaded', function() {
           });
 
           wrap.appendChild(profileLink);
+          wrap.appendChild(portfolioLink);
           wrap.appendChild(signOutBtn);
         } else {
           const loginLink = document.createElement('a');

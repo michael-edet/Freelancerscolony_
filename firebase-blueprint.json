@@ -288,6 +288,94 @@
         }
       },
       "required": ["commentId", "postId", "authorUid", "authorName", "visibility", "text", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Visitor-viewable classical freelancer portfolio, career history, project case studies, rates, and social profile (strictly PII-isolated).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "careerSummary": {
+          "type": "string",
+          "maxLength": 1600
+        },
+        "yearsExperience": {
+          "type": "integer"
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["available", "limited", "booked"]
+        },
+        "publicLocation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "languages": {
+          "type": "array",
+          "description": "Up to 6 spoken/working languages."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 12 core freelance skills."
+        },
+        "hourlyRate": {
+          "type": "number"
+        },
+        "projectRateMin": {
+          "type": "number"
+        },
+        "education": {
+          "type": "array",
+          "description": "Up to 6 education or certification lines."
+        },
+        "experience": {
+          "type": "array",
+          "description": "Up to 8 career experience entries."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Up to 8 portfolio project case studies."
+        },
+        "socialLinks": {
+          "type": "object",
+          "description": "Optional public website and social links."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "skills", "hourlyRate", "visibility", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -314,6 +402,10 @@
     "/communityPosts/{postId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/CommunityComment" },
       "description": "Comments scoped to a parent community post."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Visitor-viewable classical freelancer career and portfolio profiles (no private PII)."
     }
   }
 }

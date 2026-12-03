@@ -98,13 +98,73 @@ async function testConnection(): Promise<void> {
 
 void testConnection();
 
+export interface PublicExperienceEntry {
+  id: string;
+  role: string;
+  company: string;
+  period: string;
+  summary: string;
+}
+
+export interface PublicProjectEntry {
+  id: string;
+  title: string;
+  category: string;
+  year: string;
+  role: string;
+  summary: string;
+  outcome: string;
+  coverUrl: string;
+  liveUrl: string;
+}
+
+export interface PublicSocialLinks {
+  website: string;
+  linkedin: string;
+  github: string;
+  twitter: string;
+  behance: string;
+}
+
+export interface PublicProfileData {
+  uid: string;
+  displayName: string;
+  headline: string;
+  photoURL: string;
+  bio: string;
+  careerSummary: string;
+  yearsExperience: number;
+  availability: 'available' | 'limited' | 'booked';
+  publicLocation: string;
+  languages: string[];
+  skills: string[];
+  hourlyRate: number;
+  projectRateMin: number;
+  education: string[];
+  experience: PublicExperienceEntry[];
+  projects: PublicProjectEntry[];
+  socialLinks: PublicSocialLinks;
+  visibility: 'public';
+}
+
 export interface UserProfileData {
   uid: string;
   displayName: string;
   headline: string;
+  photoURL: string;
   bio: string;
+  careerSummary: string;
+  yearsExperience: number;
+  availability: 'available' | 'limited' | 'booked';
+  publicLocation: string;
+  languages: string[];
   skills: string[];
   hourlyRate: number;
+  projectRateMin: number;
+  education: string[];
+  experience: PublicExperienceEntry[];
+  projects: PublicProjectEntry[];
+  socialLinks: PublicSocialLinks;
   role: 'member';
   email: string;
   location: string;
@@ -157,6 +217,140 @@ function sanitizeCartItem(raw: Partial<CloudCartItem>): CloudCartItem | null {
   const qty = Math.min(99, Math.max(1, rawQty));
   if (!id || !title) return null;
   return { id, title, price, qty };
+}
+
+const VALID_AVAILABILITY = new Set(['available', 'limited', 'booked']);
+
+function sanitizeSafeAssetUrl(raw: unknown, maxLen = 500): string {
+  const val = String(raw || '').trim().slice(0, maxLen);
+  if (!val) return '';
+  if (
+    val.startsWith('https://') ||
+    val.startsWith('http://') ||
+    val.startsWith('/uploads/') ||
+    val.startsWith('/src/assets/') ||
+    val.startsWith('/image/')
+  ) {
+    return val;
+  }
+  return '';
+}
+
+function sanitizeSafeExternalUrl(raw: unknown, maxLen = 300): string {
+  const val = String(raw || '').trim().slice(0, maxLen);
+  if (!val) return '';
+  if (val.startsWith('https://') || val.startsWith('http://')) {
+    return val;
+  }
+  if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(val)) {
+    return `https://${val}`.slice(0, maxLen);
+  }
+  return '';
+}
+
+function sanitizeStringArray(raw: unknown, maxItems: number, maxLen: number): string[] {
+  const arr = Array.isArray(raw)
+    ? raw
+    : String(raw || '')
+        .split(/[\n,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of arr) {
+    const clean = String(item || '').trim().slice(0, maxLen);
+    if (clean && !seen.has(clean.toLowerCase())) {
+      seen.add(clean.toLowerCase());
+      out.push(clean);
+      if (out.length >= maxItems) break;
+    }
+  }
+  return out;
+}
+
+function sanitizeExperienceList(raw: unknown): PublicExperienceEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PublicExperienceEntry[] = [];
+  for (const item of raw.slice(0, 8)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const role = String(obj.role || '').trim().slice(0, 120);
+    const company = String(obj.company || '').trim().slice(0, 120);
+    const period = String(obj.period || '').trim().slice(0, 60) || 'Present';
+    const summary = String(obj.summary || '').trim().slice(0, 400);
+    if (!role || !company) continue;
+    const id = sanitizeId(obj.id, `exp-${out.length + 1}`).slice(0, 64);
+    out.push({ id, role, company, period, summary });
+  }
+  return out;
+}
+
+function sanitizeProjectsList(raw: unknown): PublicProjectEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PublicProjectEntry[] = [];
+  for (const item of raw.slice(0, 8)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const title = String(obj.title || '').trim().slice(0, 140);
+    const category = String(obj.category || '').trim().slice(0, 60) || 'Case Study';
+    const summary = String(obj.summary || '').trim().slice(0, 600);
+    if (!title || !summary) continue;
+    const id = sanitizeId(obj.id, `proj-${out.length + 1}`).slice(0, 64);
+    const year = String(obj.year || '').trim().slice(0, 20);
+    const role = String(obj.role || '').trim().slice(0, 100);
+    const outcome = String(obj.outcome || '').trim().slice(0, 180);
+    const coverUrl = sanitizeSafeAssetUrl(obj.coverUrl, 500);
+    const liveUrl = sanitizeSafeExternalUrl(obj.liveUrl, 400);
+    out.push({ id, title, category, year, role, summary, outcome, coverUrl, liveUrl });
+  }
+  return out;
+}
+
+function sanitizeSocialLinks(raw: unknown): PublicSocialLinks {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    website: sanitizeSafeExternalUrl(obj.website, 300),
+    linkedin: sanitizeSafeExternalUrl(obj.linkedin, 300),
+    github: sanitizeSafeExternalUrl(obj.github, 300),
+    twitter: sanitizeSafeExternalUrl(obj.twitter, 300),
+    behance: sanitizeSafeExternalUrl(obj.behance, 300)
+  };
+}
+
+function toPublicProfileRecord(uid: string, raw: Record<string, unknown>): PublicProfileData {
+  const availability =
+    typeof raw.availability === 'string' && VALID_AVAILABILITY.has(raw.availability)
+      ? (raw.availability as PublicProfileData['availability'])
+      : 'available';
+  return {
+    uid,
+    displayName: String(raw.displayName || 'Freelancer').trim().slice(0, 100) || 'Freelancer',
+    headline: typeof raw.headline === 'string' ? raw.headline.slice(0, 160) : '',
+    photoURL: sanitizeSafeAssetUrl(raw.photoURL, 500),
+    bio: typeof raw.bio === 'string' ? raw.bio.slice(0, 1200) : '',
+    careerSummary: typeof raw.careerSummary === 'string' ? raw.careerSummary.slice(0, 1600) : '',
+    yearsExperience:
+      typeof raw.yearsExperience === 'number' && Number.isFinite(raw.yearsExperience)
+        ? Math.min(80, Math.max(0, Math.round(raw.yearsExperience)))
+        : 0,
+    availability,
+    publicLocation: typeof raw.publicLocation === 'string' ? raw.publicLocation.slice(0, 120) : '',
+    languages: sanitizeStringArray(raw.languages, 6, 40),
+    skills: sanitizeStringArray(raw.skills, 12, 40),
+    hourlyRate:
+      typeof raw.hourlyRate === 'number' && Number.isFinite(raw.hourlyRate)
+        ? Math.min(10000, Math.max(0, Math.round(raw.hourlyRate)))
+        : 0,
+    projectRateMin:
+      typeof raw.projectRateMin === 'number' && Number.isFinite(raw.projectRateMin)
+        ? Math.min(500000, Math.max(0, Math.round(raw.projectRateMin)))
+        : 0,
+    education: sanitizeStringArray(raw.education, 6, 160),
+    experience: sanitizeExperienceList(raw.experience),
+    projects: sanitizeProjectsList(raw.projects),
+    socialLinks: sanitizeSocialLinks(raw.socialLinks),
+    visibility: 'public'
+  };
 }
 
 function sanitizeMessages(rawMessages: unknown): ChatMessageEntry[] {
@@ -258,6 +452,66 @@ async function ensureUserDocuments(user: User): Promise<void> {
       handleFirestoreError(error, OperationType.CREATE, privatePath);
     }
   }
+
+  const publicProfilePath = `publicProfiles/${user.uid}`;
+  const publicProfileRef = doc(db, 'publicProfiles', user.uid);
+  let publicProfileExists = false;
+
+  try {
+    const publicProfileSnap = await getDoc(publicProfileRef);
+    publicProfileExists = publicProfileSnap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, publicProfilePath);
+  }
+
+  if (!publicProfileExists) {
+    try {
+      await setDoc(publicProfileRef, {
+        uid: user.uid,
+        displayName: sanitizeDisplayName(user),
+        headline: 'Independent Freelancer & Member',
+        photoURL: sanitizeSafeAssetUrl(user.photoURL, 500),
+        bio: '',
+        careerSummary: '',
+        yearsExperience: 0,
+        availability: 'available',
+        publicLocation: '',
+        languages: ['English'],
+        skills: [],
+        hourlyRate: 0,
+        projectRateMin: 0,
+        education: [],
+        experience: [],
+        projects: [],
+        socialLinks: {
+          website: '',
+          linkedin: '',
+          github: '',
+          twitter: '',
+          behance: ''
+        },
+        visibility: 'public',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, publicProfilePath);
+    }
+  }
+}
+
+async function getPublicProfile(uid: string): Promise<PublicProfileData | null> {
+  const cleanUid = sanitizeId(uid);
+  if (!cleanUid) return null;
+
+  const publicPath = `publicProfiles/${cleanUid}`;
+  try {
+    const snap = await getDoc(doc(db, 'publicProfiles', cleanUid));
+    if (!snap.exists()) return null;
+    return toPublicProfileRecord(cleanUid, snap.data() as Record<string, unknown>);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, publicPath);
+  }
 }
 
 async function getProfile(): Promise<UserProfileData | null> {
@@ -268,8 +522,10 @@ async function getProfile(): Promise<UserProfileData | null> {
 
   const userPath = `users/${user.uid}`;
   const privatePath = `users/${user.uid}/private/info`;
+  const publicPath = `publicProfiles/${user.uid}`;
   let pubData: Record<string, unknown> = {};
   let privData: Record<string, unknown> = {};
+  let showcaseData: Record<string, unknown> = {};
 
   try {
     const pubSnap = await getDoc(doc(db, 'users', user.uid));
@@ -285,13 +541,38 @@ async function getProfile(): Promise<UserProfileData | null> {
     handleFirestoreError(error, OperationType.GET, privatePath);
   }
 
+  try {
+    const showcaseSnap = await getDoc(doc(db, 'publicProfiles', user.uid));
+    if (showcaseSnap.exists()) showcaseData = showcaseSnap.data() as Record<string, unknown>;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, publicPath);
+  }
+
+  const parsedPublic = toPublicProfileRecord(user.uid, showcaseData);
+  const fallbackSkills = Array.isArray(pubData.skills)
+    ? pubData.skills.filter((s): s is string => typeof s === 'string').slice(0, 12)
+    : [];
+
   return {
     uid: user.uid,
     displayName: typeof pubData.displayName === 'string' ? pubData.displayName : sanitizeDisplayName(user),
-    headline: typeof pubData.headline === 'string' ? pubData.headline : '',
-    bio: typeof pubData.bio === 'string' ? pubData.bio : '',
-    skills: Array.isArray(pubData.skills) ? pubData.skills.filter((s): s is string => typeof s === 'string').slice(0, 10) : [],
-    hourlyRate: typeof pubData.hourlyRate === 'number' && Number.isFinite(pubData.hourlyRate) ? pubData.hourlyRate : 0,
+    headline: parsedPublic.headline || (typeof pubData.headline === 'string' ? pubData.headline : ''),
+    photoURL: parsedPublic.photoURL || sanitizeSafeAssetUrl(user.photoURL, 500),
+    bio: parsedPublic.bio || (typeof pubData.bio === 'string' ? pubData.bio : ''),
+    careerSummary: parsedPublic.careerSummary,
+    yearsExperience: parsedPublic.yearsExperience,
+    availability: parsedPublic.availability,
+    publicLocation: parsedPublic.publicLocation || (typeof privData.location === 'string' ? privData.location : ''),
+    languages: parsedPublic.languages.length ? parsedPublic.languages : ['English'],
+    skills: parsedPublic.skills.length ? parsedPublic.skills : fallbackSkills,
+    hourlyRate:
+      parsedPublic.hourlyRate ||
+      (typeof pubData.hourlyRate === 'number' && Number.isFinite(pubData.hourlyRate) ? pubData.hourlyRate : 0),
+    projectRateMin: parsedPublic.projectRateMin,
+    education: parsedPublic.education,
+    experience: parsedPublic.experience,
+    projects: parsedPublic.projects,
+    socialLinks: parsedPublic.socialLinks,
     role: 'member',
     email: typeof privData.email === 'string' ? privData.email : (user.email || ''),
     location: typeof privData.location === 'string' ? privData.location : '',
@@ -302,9 +583,20 @@ async function getProfile(): Promise<UserProfileData | null> {
 async function saveProfile(updates: {
   displayName?: string;
   headline?: string;
+  photoURL?: string;
   bio?: string;
+  careerSummary?: string;
+  yearsExperience?: number | string;
+  availability?: string;
+  publicLocation?: string;
+  languages?: string[] | string;
   skills?: string[] | string;
   hourlyRate?: number | string;
+  projectRateMin?: number | string;
+  education?: string[] | string;
+  experience?: PublicExperienceEntry[];
+  projects?: PublicProjectEntry[];
+  socialLinks?: Partial<PublicSocialLinks>;
   location?: string;
   website?: string;
 }): Promise<UserProfileData> {
@@ -313,20 +605,37 @@ async function saveProfile(updates: {
 
   const displayName = sanitizeDisplayName(user, updates.displayName);
   const headline = String(updates.headline || '').trim().slice(0, 160);
-  const bio = String(updates.bio || '').trim().slice(0, 600);
-  const rawSkills = Array.isArray(updates.skills)
-    ? updates.skills
-    : String(updates.skills || '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-  const skills = rawSkills.map((s) => String(s).trim().slice(0, 40)).filter(Boolean).slice(0, 10);
+  const photoURL = sanitizeSafeAssetUrl(updates.photoURL ?? user.photoURL, 500);
+  const bioFull = String(updates.bio || '').trim().slice(0, 1200);
+  const bioCompact = bioFull.slice(0, 600);
+  const careerSummary = String(updates.careerSummary || '').trim().slice(0, 1600);
+  const parsedYears = Number(updates.yearsExperience);
+  const yearsExperience = Number.isFinite(parsedYears) ? Math.min(80, Math.max(0, Math.round(parsedYears))) : 0;
+  const availability: PublicProfileData['availability'] =
+    typeof updates.availability === 'string' && VALID_AVAILABILITY.has(updates.availability)
+      ? (updates.availability as PublicProfileData['availability'])
+      : 'available';
+
+  const location = String(updates.location ?? updates.publicLocation ?? '').trim().slice(0, 120);
+  const publicLocation = String(updates.publicLocation ?? updates.location ?? '').trim().slice(0, 120);
+  const website = String(updates.website ?? updates.socialLinks?.website ?? '').trim().slice(0, 250);
+  const languages = sanitizeStringArray(updates.languages, 6, 40);
+  const skills = sanitizeStringArray(updates.skills, 12, 40);
 
   const parsedRate = Number(updates.hourlyRate);
   const hourlyRate = Number.isFinite(parsedRate) ? Math.min(10000, Math.max(0, Math.round(parsedRate))) : 0;
+  const parsedProjectRate = Number(updates.projectRateMin);
+  const projectRateMin = Number.isFinite(parsedProjectRate)
+    ? Math.min(500000, Math.max(0, Math.round(parsedProjectRate)))
+    : 0;
 
-  const location = String(updates.location || '').trim().slice(0, 120);
-  const website = String(updates.website || '').trim().slice(0, 250);
+  const education = sanitizeStringArray(updates.education, 6, 160);
+  const experience = sanitizeExperienceList(updates.experience);
+  const projects = sanitizeProjectsList(updates.projects);
+  const socialLinks = sanitizeSocialLinks({
+    ...(updates.socialLinks || {}),
+    website: updates.socialLinks?.website || website
+  });
   const safeEmail = (user.email || `${user.uid}@users.freelancerscolony.local`).slice(0, 200);
 
   const userPath = `users/${user.uid}`;
@@ -334,7 +643,7 @@ async function saveProfile(updates: {
     await updateDoc(doc(db, 'users', user.uid), {
       displayName,
       headline,
-      bio,
+      bio: bioCompact,
       skills,
       hourlyRate,
       updatedAt: serverTimestamp()
@@ -355,9 +664,65 @@ async function saveProfile(updates: {
     handleFirestoreError(error, OperationType.UPDATE, privatePath);
   }
 
-  if (displayName && displayName !== user.displayName) {
+  const publicProfilePath = `publicProfiles/${user.uid}`;
+  const publicProfileRef = doc(db, 'publicProfiles', user.uid);
+  let publicExists = false;
+  try {
+    const snap = await getDoc(publicProfileRef);
+    publicExists = snap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, publicProfilePath);
+  }
+
+  const publicPayload = {
+    displayName,
+    headline,
+    photoURL,
+    bio: bioFull,
+    careerSummary,
+    yearsExperience,
+    availability,
+    publicLocation,
+    languages,
+    skills,
+    hourlyRate,
+    projectRateMin,
+    education,
+    experience,
+    projects,
+    socialLinks,
+    updatedAt: serverTimestamp()
+  };
+
+  if (publicExists) {
     try {
-      await updateProfile(user, { displayName });
+      await updateDoc(publicProfileRef, publicPayload);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, publicProfilePath);
+    }
+  } else {
+    try {
+      await setDoc(publicProfileRef, {
+        uid: user.uid,
+        ...publicPayload,
+        visibility: 'public',
+        createdAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, publicProfilePath);
+    }
+  }
+
+  const authProfileUpdates: { displayName?: string; photoURL?: string } = {};
+  if (displayName && displayName !== user.displayName) {
+    authProfileUpdates.displayName = displayName;
+  }
+  if (photoURL && photoURL !== user.photoURL && (photoURL.startsWith('https://') || photoURL.startsWith('http://'))) {
+    authProfileUpdates.photoURL = photoURL;
+  }
+  if (Object.keys(authProfileUpdates).length > 0) {
+    try {
+      await updateProfile(user, authProfileUpdates);
     } catch {
       // Non-critical Auth profile sync
     }
@@ -367,9 +732,20 @@ async function saveProfile(updates: {
     uid: user.uid,
     displayName,
     headline,
-    bio,
+    photoURL,
+    bio: bioFull,
+    careerSummary,
+    yearsExperience,
+    availability,
+    publicLocation,
+    languages,
     skills,
     hourlyRate,
+    projectRateMin,
+    education,
+    experience,
+    projects,
+    socialLinks,
     role: 'member',
     email: safeEmail,
     location,
@@ -1082,6 +1458,7 @@ const FC_FIREBASE = {
     await firebaseSignOut(auth);
   },
   getProfile,
+  getPublicProfile,
   saveProfile,
   loadCloudCart,
   syncCartToCloud,

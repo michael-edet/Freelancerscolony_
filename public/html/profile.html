@@ -62,6 +62,9 @@
                         </div>
                     </div>
                     <div class="profile-header-actions" id="profileHeaderActions">
+                        <a href="member.html" class="btn btn-outline" id="profileViewPublicBtn" hidden>
+                            <i class="fas fa-id-card" aria-hidden="true"></i> View Public Portfolio
+                        </a>
                         <a href="auth.html?mode=login" class="btn btn-outline" id="profileLoginBtn">Login</a>
                         <a href="auth.html?mode=signup" class="btn" id="profileSignupBtn">Create Account</a>
                         <button type="button" class="btn btn-outline" id="profileThemeQuickBtn" aria-label="Toggle dark or light theme">
@@ -326,22 +329,40 @@
                     <div id="dashChatsContainer"></div>
                 </div>
 
-                <!-- TAB 4: EDIT PROFILE -->
+                <!-- TAB 4: EDIT PROFILE & PORTFOLIO STUDIO -->
                 <div class="dashboard-panel" id="dashPanel-settings">
                     <div class="dashboard-section-header">
                         <div>
-                            <h2>Member Profile <span class="orange-text">Details</span></h2>
-                            <p>Update your freelancer headline, bio, skills, and private contact details.</p>
+                            <h2>Public Dossier &amp; <span class="orange-text">Portfolio Studio</span></h2>
+                            <p>Customize your classical portrait, career history, portfolio projects, and rates shown to visitors on your public page.</p>
                         </div>
+                        <a href="member.html" class="btn btn-small btn-outline" id="settingsPreviewPublicBtn" hidden>
+                            <i class="fas fa-external-link-alt" aria-hidden="true"></i> Preview Visitor Page
+                        </a>
                     </div>
                     <div id="profileEditGuestNotice" class="profile-guest-notice" hidden>
-                        <p>Sign in with a verified account to save profile changes to your persistent Firestore member profile.</p>
+                        <p>Sign in with a verified account to publish your classical portrait, career history, and portfolio projects to your public member page.</p>
                         <div class="dashboard-inline-actions">
                             <a href="auth.html?mode=login" class="btn btn-small btn-outline">Login</a>
                             <a href="auth.html?mode=signup" class="btn btn-small">Sign Up</a>
                         </div>
                     </div>
                     <form id="profileEditForm" class="profile-edit-form">
+                        <div class="profile-photo-editor">
+                            <div class="profile-photo-preview" id="profPhotoPreview">FC</div>
+                            <div class="profile-photo-controls">
+                                <label for="profPhotoUrl">Classical Profile Picture</label>
+                                <div class="profile-photo-buttons">
+                                    <input type="file" id="profPhotoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                                    <button type="button" class="btn btn-small btn-outline" id="profPhotoUploadBtn">
+                                        <i class="fas fa-portrait" aria-hidden="true"></i> Upload Portrait Photo
+                                    </button>
+                                    <span class="profile-save-feedback" id="profPhotoFeedback" aria-live="polite"></span>
+                                </div>
+                                <input type="text" id="profPhotoUrl" maxlength="500" placeholder="/uploads/... or https://... (optional direct portrait URL)">
+                            </div>
+                        </div>
+
                         <div class="profile-form-grid">
                             <div class="auth-field">
                                 <label for="profDisplayName">Display Name</label>
@@ -352,29 +373,112 @@
                                 <input type="text" id="profHeadline" maxlength="160" placeholder="e.g., Full-Stack Web Freelancer & UI Designer">
                             </div>
                             <div class="auth-field">
-                                <label for="profHourlyRate">Target Hourly Rate ($ USD)</label>
-                                <input type="number" id="profHourlyRate" min="0" max="10000" placeholder="75">
+                                <label for="profAvailability">Commission Availability</label>
+                                <select id="profAvailability">
+                                    <option value="available">Open for New Commissions</option>
+                                    <option value="limited">Limited Availability (Select Briefs)</option>
+                                    <option value="booked">Currently Booked</option>
+                                </select>
                             </div>
                             <div class="auth-field">
-                                <label for="profSkills">Top Skills (comma-separated, up to 10)</label>
-                                <input type="text" id="profSkills" maxlength="300" placeholder="React, UI/UX, Copywriting, SEO">
+                                <label for="profYearsExp">Years of Experience</label>
+                                <input type="number" id="profYearsExp" min="0" max="80" placeholder="5">
                             </div>
                             <div class="auth-field">
-                                <label for="profLocation">Location (private)</label>
-                                <input type="text" id="profLocation" maxlength="120" placeholder="City, Country or Remote">
+                                <label for="profHourlyRate">Standard Hourly Rate ($ USD)</label>
+                                <input type="number" id="profHourlyRate" min="0" max="10000" placeholder="85">
                             </div>
                             <div class="auth-field">
-                                <label for="profWebsite">Portfolio / Website URL (private)</label>
-                                <input type="url" id="profWebsite" maxlength="250" placeholder="https://yourportfolio.com">
+                                <label for="profProjectRateMin">Starting Project Rate ($ USD)</label>
+                                <input type="number" id="profProjectRateMin" min="0" max="500000" placeholder="1800">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profPublicLocation">Public City / Timezone</label>
+                                <input type="text" id="profPublicLocation" maxlength="120" placeholder="London / GMT · Remote Worldwide">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profLanguages">Languages (comma-separated, up to 6)</label>
+                                <input type="text" id="profLanguages" maxlength="240" placeholder="English, French">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profSkills">Top Specialties (comma-separated, up to 12)</label>
+                                <input type="text" id="profSkills" maxlength="480" placeholder="React, UI/UX, Copywriting, SEO">
+                            </div>
+                            <div class="auth-field">
+                                <label for="profLocation">Private Contact Location (private only)</label>
+                                <input type="text" id="profLocation" maxlength="120" placeholder="Private address or region">
                             </div>
                         </div>
+
                         <div class="auth-field">
-                            <label for="profBio">Freelancer Bio</label>
-                            <textarea id="profBio" rows="4" maxlength="600" placeholder="Share a quick summary of your freelance focus, specialty, and goals..."></textarea>
+                            <label for="profBio">Executive Bio (shown at top of public dossier)</label>
+                            <textarea id="profBio" rows="3" maxlength="1200" placeholder="Concise executive introduction for prospective clients..."></textarea>
                         </div>
-                        <div class="profile-form-footer">
+
+                        <div class="auth-field">
+                            <label for="profCareerSummary">Career Overview &amp; Practice Philosophy</label>
+                            <textarea id="profCareerSummary" rows="4" maxlength="1600" placeholder="Describe your career trajectory, methodology, and notable outcomes..."></textarea>
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="profEducation">Education &amp; Formal Credentials (one per line, up to 6)</label>
+                            <textarea id="profEducation" rows="3" maxlength="960" placeholder="B.Sc. Computer Science&#10;Certified Cloud Solutions Architect"></textarea>
+                        </div>
+
+                        <!-- Social Links -->
+                        <div class="profile-studio-subsection">
+                            <div class="profile-studio-subhead">
+                                <h3>Public Website &amp; Professional Links</h3>
+                            </div>
+                            <div class="profile-form-grid">
+                                <div class="auth-field">
+                                    <label for="profWebsite">Primary Website / Portfolio</label>
+                                    <input type="url" id="profWebsite" maxlength="300" placeholder="https://yourportfolio.com">
+                                </div>
+                                <div class="auth-field">
+                                    <label for="profSocialLinkedin">LinkedIn URL</label>
+                                    <input type="url" id="profSocialLinkedin" maxlength="300" placeholder="https://linkedin.com/in/yourname">
+                                </div>
+                                <div class="auth-field">
+                                    <label for="profSocialGithub">GitHub URL</label>
+                                    <input type="url" id="profSocialGithub" maxlength="300" placeholder="https://github.com/yourhandle">
+                                </div>
+                                <div class="auth-field">
+                                    <label for="profSocialBehance">Behance / Dribbble URL</label>
+                                    <input type="url" id="profSocialBehance" maxlength="300" placeholder="https://behance.net/yourhandle">
+                                </div>
+                                <div class="auth-field">
+                                    <label for="profSocialTwitter">X / Twitter URL</label>
+                                    <input type="url" id="profSocialTwitter" maxlength="300" placeholder="https://twitter.com/yourhandle">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Career Experience Timeline Builder -->
+                        <div class="profile-studio-subsection">
+                            <div class="profile-studio-subhead">
+                                <h3>Career History &amp; Appointments (up to 8)</h3>
+                                <button type="button" class="btn btn-small btn-outline" id="addExpRowBtn">
+                                    <i class="fas fa-plus" aria-hidden="true"></i> Add Role
+                                </button>
+                            </div>
+                            <div id="profExpList" class="studio-repeater-list"></div>
+                        </div>
+
+                        <!-- Portfolio Projects Builder -->
+                        <div class="profile-studio-subsection">
+                            <div class="profile-studio-subhead">
+                                <h3>Selected Portfolio &amp; Case Studies (up to 8)</h3>
+                                <button type="button" class="btn btn-small btn-outline" id="addProjectRowBtn">
+                                    <i class="fas fa-plus" aria-hidden="true"></i> Add Project
+                                </button>
+                            </div>
+                            <div id="profProjectsList" class="studio-repeater-list"></div>
+                        </div>
+
+                        <div class="profile-form-footer" style="margin-top: 24px;">
                             <button type="submit" class="btn" id="profSaveBtn">
-                                <i class="fas fa-save" aria-hidden="true"></i> Save Profile Changes
+                                <i class="fas fa-save" aria-hidden="true"></i> Save &amp; Publish Portfolio
                             </button>
                             <span class="profile-save-feedback" id="profSaveFeedback" aria-live="polite"></span>
                         </div>

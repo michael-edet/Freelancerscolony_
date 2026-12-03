@@ -34,7 +34,77 @@ service cloud.firestore {
 
     // Validation Helpers (Eight Pillars)
     function isValidSkillsList(skills) {
-      return skills is list && skills.size() <= 10 && (skills.size() == 0 || skills[0] is string);
+      return skills is list && skills.size() <= 12 && (skills.size() == 0 || (skills[0] is string && skills[0].size() <= 40));
+    }
+
+    function isValidStringList(arr, maxItems, maxLen) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxLen));
+    }
+
+    function isValidExperienceList(items) {
+      return items is list
+        && items.size() <= 8
+        && (
+          items.size() == 0
+          || (
+            items[0] is map
+            && items[0].keys().hasAll(['id', 'role', 'company', 'period'])
+            && items[0].keys().hasOnly(['id', 'role', 'company', 'period', 'summary'])
+            && items[0].id is string
+            && items[0].id.size() >= 1
+            && items[0].id.size() <= 64
+            && items[0].role is string
+            && items[0].role.size() >= 1
+            && items[0].role.size() <= 120
+            && items[0].company is string
+            && items[0].company.size() >= 1
+            && items[0].company.size() <= 120
+            && items[0].period is string
+            && items[0].period.size() >= 1
+            && items[0].period.size() <= 60
+            && (!('summary' in items[0]) || (items[0].summary is string && items[0].summary.size() <= 400))
+          )
+        );
+    }
+
+    function isValidProjectsList(items) {
+      return items is list
+        && items.size() <= 8
+        && (
+          items.size() == 0
+          || (
+            items[0] is map
+            && items[0].keys().hasAll(['id', 'title', 'category', 'summary'])
+            && items[0].keys().hasOnly(['id', 'title', 'category', 'year', 'role', 'summary', 'outcome', 'coverUrl', 'liveUrl'])
+            && items[0].id is string
+            && items[0].id.size() >= 1
+            && items[0].id.size() <= 64
+            && items[0].title is string
+            && items[0].title.size() >= 1
+            && items[0].title.size() <= 140
+            && items[0].category is string
+            && items[0].category.size() >= 1
+            && items[0].category.size() <= 60
+            && (!('year' in items[0]) || (items[0].year is string && items[0].year.size() <= 20))
+            && (!('role' in items[0]) || (items[0].role is string && items[0].role.size() <= 100))
+            && items[0].summary is string
+            && items[0].summary.size() >= 1
+            && items[0].summary.size() <= 600
+            && (!('outcome' in items[0]) || (items[0].outcome is string && items[0].outcome.size() <= 180))
+            && (!('coverUrl' in items[0]) || (items[0].coverUrl is string && items[0].coverUrl.size() <= 500))
+            && (!('liveUrl' in items[0]) || (items[0].liveUrl is string && items[0].liveUrl.size() <= 400))
+          )
+        );
+    }
+
+    function isValidSocialLinksMap(links) {
+      return links is map
+        && links.keys().hasOnly(['website', 'linkedin', 'github', 'twitter', 'behance'])
+        && (!('website' in links) || (links.website is string && links.website.size() <= 300))
+        && (!('linkedin' in links) || (links.linkedin is string && links.linkedin.size() <= 300))
+        && (!('github' in links) || (links.github is string && links.github.size() <= 300))
+        && (!('twitter' in links) || (links.twitter is string && links.twitter.size() <= 300))
+        && (!('behance' in links) || (links.behance is string && links.behance.size() <= 300));
     }
 
     function isValidUserProfile(data, userId) {
@@ -52,6 +122,43 @@ service cloud.firestore {
         && (!('skills' in data) || isValidSkillsList(data.skills))
         && (!('hourlyRate' in data) || (data.hourlyRate is number && data.hourlyRate >= 0 && data.hourlyRate <= 10000))
         && data.role == 'member'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'skills', 'hourlyRate', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'headline', 'photoURL', 'bio', 'careerSummary',
+          'yearsExperience', 'availability', 'publicLocation', 'languages',
+          'skills', 'hourlyRate', 'projectRateMin', 'education',
+          'experience', 'projects', 'socialLinks', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && (!('headline' in data) || (data.headline is string && data.headline.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1200))
+        && (!('careerSummary' in data) || (data.careerSummary is string && data.careerSummary.size() <= 1600))
+        && (!('yearsExperience' in data) || (data.yearsExperience is int && data.yearsExperience >= 0 && data.yearsExperience <= 80))
+        && (!('availability' in data) || data.availability in ['available', 'limited', 'booked'])
+        && (!('publicLocation' in data) || (data.publicLocation is string && data.publicLocation.size() <= 120))
+        && (!('languages' in data) || isValidStringList(data.languages, 6, 40))
+        && isValidSkillsList(data.skills)
+        && data.hourlyRate is number
+        && data.hourlyRate >= 0
+        && data.hourlyRate <= 10000
+        && (!('projectRateMin' in data) || (data.projectRateMin is number && data.projectRateMin >= 0 && data.projectRateMin <= 500000))
+        && (!('education' in data) || isValidStringList(data.education, 6, 160))
+        && (!('experience' in data) || isValidExperienceList(data.experience))
+        && (!('projects' in data) || isValidProjectsList(data.projects))
+        && (!('socialLinks' in data) || isValidSocialLinksMap(data.socialLinks))
+        && data.visibility == 'public'
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -203,6 +310,32 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'role', 'messages', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
       }
+    }
+
+    // Visitor-Readable Public Portfolio Profiles (Strictly Non-PII)
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId) && existing().visibility == 'public';
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'headline', 'photoURL', 'bio', 'careerSummary',
+          'yearsExperience', 'availability', 'publicLocation', 'languages',
+          'skills', 'hourlyRate', 'projectRateMin', 'education',
+          'experience', 'projects', 'socialLinks', 'updatedAt'
+        ]);
+      allow delete: if false;
     }
 
     // Community Validation Helpers
